@@ -1,0 +1,48 @@
+// Kapitel-strukturen. Hvert minispil er et kapitel med samme opbygning:
+//   1) intro   – fortælle-kort
+//   2) opgave  – selve minispillet (en OpgaveScene)
+//   3) slutning – fortælle-kort
+// Nye kapitler laves som en fil i js/chapters/ og tilføjes i listen nedenfor.
+
+import { el } from "./engine.js";
+import demo from "./chapters/demo.js";
+export { OpgaveScene } from "./opgave.js";
+
+export const KAPITLER = [
+  demo,
+  // Kapitel 1-5 kommer her, når temaerne er besluttet.
+];
+
+const KLARET_NOEGLE = "boyz.klaret";
+
+export function klaredeKapitler() {
+  try { return JSON.parse(localStorage.getItem(KLARET_NOEGLE)) || []; } catch (e) { return []; }
+}
+
+function markerKlaret(id) {
+  const k = klaredeKapitler();
+  if (!k.includes(id)) k.push(id);
+  try { localStorage.setItem(KLARET_NOEGLE, JSON.stringify(k)); } catch (e) { /* */ }
+}
+
+// Et kapitel kan låses op på en bestemt dato, fx "2027-02-01".
+export function erLaast(kapitel) {
+  if (new URLSearchParams(location.search).has("alt")) return false; // ?alt låser alt op (til test)
+  return !!kapitel.aabner && new Date() < new Date(kapitel.aabner + "T00:00:00");
+}
+
+export async function koerKapitel(spil, kapitel) {
+  spil.rydUI();
+  const scene = kapitel.lavScene(spil);
+  spil.skiftScene(scene);
+  await spil.fortael(kapitel.intro);
+  if (spil.scene !== scene) return;
+  scene.begynd(spil);
+  await scene.faerdig;
+  if (spil.scene !== scene) return;
+  scene.skjulHud(spil);
+  await spil.fortael(kapitel.outro);
+  if (spil.scene !== scene) return;
+  markerKlaret(kapitel.id);
+  spil.tilMenu();
+}

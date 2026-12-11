@@ -1,0 +1,172 @@
+@font-face {
+  font-family: "Haand";
+  src: url("../assets/fonts/patrick-hand.woff2") format("woff2");
+  font-display: swap;
+}
+
+:root {
+  --pap: #e9dcc3;
+  --pap-moerk: #cdb994;
+  --blaek: #2b231f;
+  --roed: #b8442f;
+  --groen: #5d7a4a;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #3b2f2a;
+  color: var(--blaek);
+  font-family: "Haand", "Comic Sans MS", system-ui, sans-serif;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  overscroll-behavior: none;
+}
+
+#game {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#ui {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+#ui > * { pointer-events: auto; }
+
+/* ---------- Papir-elementer ---------- */
+
+.papir {
+  background: var(--pap);
+  background-image:
+    radial-gradient(circle at 20% 30%, rgba(255,255,255,.35), transparent 40%),
+    radial-gradient(circle at 80% 70%, rgba(120,90,50,.12), transparent 45%);
+  box-shadow: 3px 4px 0 rgba(0,0,0,.35);
+  /* Revet/klippet kant */
+  clip-path: polygon(0% 2%, 8% 0%, 22% 1.5%, 37% 0%, 55% 2%, 70% 0.5%, 86% 2%, 100% 0%,
+                     99% 20%, 100% 45%, 98.5% 70%, 100% 98%, 85% 100%, 66% 98.5%, 47% 100%,
+                     30% 98%, 14% 100%, 0% 98.5%, 1.5% 75%, 0% 50%, 1% 25%);
+}
+
+.skaerm {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+  text-align: center;
+}
+
+.titel {
+  font-size: clamp(40px, 12vw, 64px);
+  line-height: .95;
+  color: var(--pap);
+  text-shadow: 3px 3px 0 var(--roed), 6px 6px 0 rgba(0,0,0,.4);
+  transform: rotate(-3deg);
+  margin: 0 0 8px;
+}
+
+.undertitel {
+  color: var(--pap);
+  font-size: 22px;
+  margin: 0;
+  opacity: .9;
+}
+
+.knap {
+  font-family: inherit;
+  font-size: 24px;
+  color: var(--blaek);
+  border: 0;
+  padding: 12px 28px 14px;
+  min-width: 200px;
+  cursor: pointer;
+  background: var(--pap);
+  box-shadow: 3px 4px 0 rgba(0,0,0,.45);
+  clip-path: polygon(2% 6%, 30% 0%, 70% 4%, 99% 0%, 100% 60%, 97% 100%, 60% 95%, 25% 100%, 0% 96%, 1% 40%);
+  transform: rotate(-1deg);
+}
+.knap:nth-child(even) { transform: rotate(1.2deg); }
+.knap:active { transform: translate(2px, 3px) rotate(0deg); box-shadow: 1px 1px 0 rgba(0,0,0,.45); }
+.knap.roed { background: var(--roed); color: var(--pap); }
+.knap.lille { font-size: 18px; min-width: 0; padding: 8px 16px 10px; }
+.knap:disabled { opacity: .45; }
+
+/* ---------- Kapitelliste ---------- */
+
+.kapitler { display: flex; flex-direction: column; gap: 12px; width: min(340px, 90vw); }
+.kapitel {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 16px 14px;
+  text-align: left; font-size: 22px;
+  border: 0; font-family: inherit; color: var(--blaek); cursor: pointer;
+}
+.kapitel .nr { font-size: 30px; color: var(--roed); width: 34px; text-align: center; }
+.kapitel .info { flex: 1; }
+.kapitel small { display: block; font-size: 16px; opacity: .7; }
+.kapitel.laast { filter: grayscale(1); opacity: .6; }
+.kapitel .flueben { font-size: 26px; color: var(--groen); }
+
+/* ---------- Selfie ---------- */
+
+.kamera-ramme {
+  position: relative;
+  width: min(78vw, 46vh);
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: #000;
+  box-shadow: 4px 5px 0 rgba(0,0,0,.45);
+  border: 6px solid var(--pap);
+}
+.kamera-ramme video, .kamera-ramme canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1); /* spejlvendt, som et spejl */
+}
+.kamera-ramme .oval {
+  position: absolute;
+  left: 50%; top: 46%;
+  width: 62%; height: 64%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 3px dashed rgba(255,255,255,.9);
+  box-shadow: 0 0 0 999px rgba(30,20,15,.55);
+}
+.kamera-tekst { color: var(--pap); font-size: 20px; margin: 0; max-width: 320px; }
+
+/* ---------- Fortælle-kort ---------- */
+
+.kort {
+  position: absolute;
+  left: 50%; bottom: calc(24px + env(safe-area-inset-bottom));
+  transform: translateX(-50%) rotate(-1deg);
+  width: min(360px, 92vw);
+  padding: 18px 22px 22px;
+  font-size: 22px;
+  line-height: 1.25;
+}
+.kort .hvem { color: var(--roed); font-size: 18px; display: block; margin-bottom: 2px; }
+.kort .videre { display: block; text-align: right; font-size: 16px; opacity: .6; margin-top: 6px; }
+
+/* ---------- HUD under opgaven ---------- */
+
+.hud {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top)); left: 12px; right: 12px;
+  display: flex; justify-content: space-between; align-items: flex-start;
+  pointer-events: none;
+}
+.hud > * { pointer-events: auto; }
+.hud .maal { padding: 8px 14px 10px; font-size: 20px; }
