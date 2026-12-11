@@ -148,6 +148,18 @@ class SparScene extends OpgaveScene {
     for (const k of ["hjerter", "ruder", "kloer"]) for (const v of ["2", "3", "4", "5", "6", "7"]) bunke.push([v, k]);
     // De andre kaster små kort fra andre kulører (de har ingen spar)
     for (let i = bunke.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [bunke[i], bunke[j]] = [bunke[j], bunke[i]]; }
+    // Bagsiden af et kort (til bunken med vundne stik)
+    const form = trapezPunkter(KORT_B, KORT_B, KORT_H, 5).map(([x, y]) => [x, y - KORT_H / 2]);
+    this.bagside = papStykke(form, { farve: "#f4ecdc", seed: 99, efter: (ctx) => {
+      ctx.fillStyle = ROED;
+      ctx.fillRect(-KORT_B / 2 + 5, -KORT_H / 2 + 5, KORT_B - 10, KORT_H - 10);
+      ctx.strokeStyle = "rgba(244,236,220,.6)";
+      ctx.lineWidth = 1.5;
+      for (let d = -KORT_H; d < KORT_H; d += 7) {
+        ctx.beginPath(); ctx.moveTo(-KORT_B / 2, d); ctx.lineTo(KORT_B / 2, d + KORT_B); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-KORT_B / 2, d + KORT_B); ctx.lineTo(KORT_B / 2, d); ctx.stroke();
+      }
+    } });
     this.smaaKort = bunke.slice(0, 28).map(([v, k], i) => lavKort(v, k, 60 + i));
   }
 
@@ -193,19 +205,19 @@ class SparScene extends OpgaveScene {
       this.koe.push({ vent: s ? 4 : 2, goer: () => {
         const k = this.haand[s];
         k.ude = true;
-        this._flyv(this.kortBilleder[s], this._vifteSted(s), { x: L.mig.x, y: L.stikY + 22, r: hash(s, 3) * 0.2 }, 3);
+        this._flyv(this.kortBilleder[s], this._vifteSted(s), { x: L.mig.x, y: L.stikY + 62, r: hash(s, 3) * 0.2 }, 3);
       } });
       this.andre.forEach((_, i) => {
         this.koe.push({ vent: 2, goer: () => {
           const fra = L.andre[i];
           const vinkel = (i / Math.max(1, this.andre.length - 1) - 0.5) * 2;
-          const til = { x: spil.B / 2 + vinkel * 70, y: L.stikY - 20 + Math.abs(vinkel) * 14, r: vinkel * 0.35 + hash(s, i) * 0.15 };
+          const til = { x: spil.B / 2 + vinkel * 70, y: L.stikY - 24 + Math.abs(vinkel) * 14, r: vinkel * 0.35 + hash(s, i) * 0.15 };
           this._flyv(this.smaaKort[lille++ % this.smaaKort.length], { ...fra, r: 0 }, til, 3);
         } });
       });
       this.koe.push({ vent: 5, goer: () => {
         // Stikket samles ind til spilleren
-        for (const p of this.paaBordet) this._flyv(p.billede, p, { x: L.bunke.x + hash(s, 1) * 3, y: L.bunke.y - this.stik * 2, r: 0.1 }, 3, true);
+        for (const p of this.paaBordet) this._flyv(this.bagside, p, { x: L.bunke.x + hash(s, 1) * 3, y: L.bunke.y - this.stik * 2, r: 0.1 }, 3, true);
         this.paaBordet = [];
         this.stik++;
         this.visHud(spil, `Meldt: ${this.meldt.tekst} · Stik: ${this.stik}`);
@@ -297,7 +309,7 @@ class SparScene extends OpgaveScene {
     // Stikket på bordet og vundne stik
     for (const k of this.paaBordet) this._kort(ctx, spil, k.billede, k.x, k.y, k.r);
     if (this.stik) {
-      for (let s = 0; s < this.stik; s++) this._kort(ctx, spil, this.kortBilleder[0], L.bunke.x, L.bunke.y - s * 2, 0.1, true);
+      for (let s = 0; s < this.stik; s++) this._kort(ctx, spil, this.bagside, L.bunke.x, L.bunke.y - s * 2, 0.1, true);
       this._navn(ctx, `${this.stik} stik`, L.bunke.x, L.bunke.y + 48);
     }
 
