@@ -15,7 +15,7 @@ const spil = new Spil(document.getElementById("game"), document.getElementById("
 class MenuScene {
   constructor() {
     this.kulisse = new Kulisse();
-    this.dukke = new Dukke(spil.hoved, { farver: spil.farver });
+    this.dukke = new Dukke(spil.hoved, { farver: spil.farver, tshirt: spil.karakter && spil.karakter.tshirt });
     this.dukke.spil("vink");
   }
 

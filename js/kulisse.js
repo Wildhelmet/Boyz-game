@@ -15,7 +15,9 @@ export const STANDARD_TEMA = {
 };
 
 export class Kulisse {
-  constructor(tema = STANDARD_TEMA, seed = 3) {
+  // skaerme = hvor mange skærmbredder kulissen er (til at gå til siden)
+  constructor(tema = STANDARD_TEMA, seed = 3, skaerme = 1) {
+    this.skaerme = skaerme;
     this.tema = tema;
     this.seed = seed;
     this.udgaver = [];
@@ -35,7 +37,8 @@ export class Kulisse {
   }
 
   _tegnUdgave(spil, seed) {
-    const { B, H } = spil;
+    const { H } = spil;
+    const B = spil.B * this.skaerme;
     const res = spil.skala * spil.dpr;
     const c = lavLaerred(B * res, H * res);
     const ctx = c.getContext("2d");
@@ -138,6 +141,6 @@ export class Kulisse {
     this._byg(spil);
     // Skift udgave hvert 3. billede (let "boil" i baggrunden)
     const u = this.udgaver[Math.floor(spil.billede / 3) % this.udgaver.length];
-    ctx.drawImage(u, 0, 0, spil.B, spil.H);
+    ctx.drawImage(u, 0, 0, spil.B * this.skaerme, spil.H);
   }
 }

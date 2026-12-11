@@ -10,7 +10,7 @@ class DemoScene extends OpgaveScene {
   constructor(spil) {
     super();
     this.kulisse = new Kulisse();
-    this.dukke = new Dukke(spil.hoved, { farver: spil.farver });
+    this.dukke = new Dukke(spil.hoved, { farver: spil.farver, tshirt: spil.karakter && spil.karakter.tshirt });
     this.stjerneForm = papStykke(stjernePunkter(0, 0, 14, 6.5), { farve: "#e9b949", seed: 4 });
     this.stjerner = [];
     this.markoer = null;

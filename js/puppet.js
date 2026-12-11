@@ -2,6 +2,7 @@
 // Animationer er nøglestillinger, som afspilles i stopmotion-tempo,
 // og hver ramme får et lille tilfældigt ryk ("boil").
 
+import { tegnLogo, TSHIRT_SORT, TSHIRT_SORT_MOERK } from "./overkrop.js";
 import { papStykke, tegnStykke, trapezPunkter, ellipsePunkter, splitnaal, hash, lavLaerred, klippetKant, sti, papirTekstur } from "./paper.js";
 
 const GRAD = Math.PI / 180;
@@ -100,10 +101,15 @@ export function standardHoved() {
 
 // ---------- Dukken ----------
 
+// Alle dukker tegnes 20% mindre end deres "skala" siger (Emils ønske).
+export const DUKKE_STOERRELSE = 0.8;
+
 export class Dukke {
-  constructor(hoved, { farver = STANDARD_FARVER, seed = 1 } = {}) {
+  // tshirt: bandnavn på en sort metal-t-shirt (ellers jakke)
+  constructor(hoved, { farver = STANDARD_FARVER, seed = 1, tshirt = null } = {}) {
     this.hoved = hoved || standardHoved();
-    this.farver = farver;
+    this.tshirt = tshirt;
+    this.farver = tshirt ? { ...STANDARD_FARVER, ...farver, jakke: TSHIRT_SORT, jakkeMoerk: TSHIRT_SORT_MOERK } : farver;
     this.x = 180;
     this.y = 500;
     this.skala = 1;
@@ -123,7 +129,7 @@ export class Dukke {
     const opt = (farve, s, efter) => ({ farve, seed: seed * 31 + s, efter });
     // Krop: pivot ved hoften (0,0), går opad.
     const krop = trapezPunkter(36, 30, 46, 6).map(([x, y]) => [x, y - 46]);
-    this.krop = papStykke(krop, opt(f.jakke, 1, (ctx) => {
+    this.krop = papStykke(krop, opt(f.jakke, 1, this.tshirt ? (ctx) => tegnLogo(ctx, this.tshirt, 1, -30, 30) : (ctx) => {
       // Lynlås og lomme
       ctx.strokeStyle = "rgba(30,30,40,.45)";
       ctx.lineWidth = 1;
@@ -145,8 +151,9 @@ export class Dukke {
       ctx.fillStyle = f.hud;
       ctx.beginPath(); ctx.ellipse(0, 17, 5.5, 6, 0, 0, Math.PI * 2); ctx.fill();
     }));
-    this.underarm = hand(f.jakke, 5);
-    this.underarmH = hand(f.jakkeMoerk, 6);
+    // Med t-shirt er underarmene bare hud
+    this.underarm = hand(this.tshirt ? f.hud : f.jakke, 5);
+    this.underarmH = hand(this.tshirt ? f.hud : f.jakkeMoerk, 6);
     // Lår og skinneben + sko
     this.laar = papStykke(trapezPunkter(13, 11, 24, 4).map(([x, y]) => [x, y - 3]), opt(f.bukser, 7));
     const skinne = (s) => papStykke(
@@ -207,7 +214,7 @@ export class Dukke {
 
     ctx.save();
     ctx.translate(this.x + ryk(1, 0.4), this.y + ryk(2, 0.4));
-    ctx.scale(this.skala, this.skala);
+    ctx.scale(this.skala * DUKKE_STOERRELSE, this.skala * DUKKE_STOERRELSE);
 
     // Skygge på jorden
     ctx.fillStyle = "rgba(30,20,10,.22)";
