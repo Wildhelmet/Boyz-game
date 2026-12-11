@@ -4,7 +4,7 @@
 import { Spil, el } from "./engine.js";
 import { KaraktervalgScene } from "./karaktervalg.js";
 import { hentKarakterer, gemtKarakterId } from "./hoveder.js";
-import { KAPITLER, koerKapitel, klaredeKapitler, erLaast } from "./kapitler.js";
+import { KAPITLER, koerKapitel, klaredeKapitler, laasGrund } from "./kapitler.js";
 import { Kulisse } from "./kulisse.js";
 import { Dukke } from "./puppet.js";
 import * as lyd from "./lyd.js";
@@ -36,11 +36,20 @@ class MenuScene {
     const klaret = klaredeKapitler();
     const liste = el("div", { class: "kapitler" });
     for (const k of KAPITLER) {
-      const laast = erLaast(k);
-      const dato = laast ? `Åbner ${new Date(k.aabner + "T00:00:00").toLocaleDateString("da-DK", { day: "numeric", month: "long" })}` : k.undertitel;
+      const grund = laasGrund(k);
+      const laast = !!grund;
+      const forrige = grund && grund.type === "kraever" ? grund.kapitel : null;
+      const dato = !grund ? k.undertitel
+        : forrige ? `Klar bane ${forrige.nummer} først`
+        : `Åbner ${new Date(k.aabner + "T00:00:00").toLocaleDateString("da-DK", { day: "numeric", month: "long" })}`;
       liste.append(el("button", {
         class: "kapitel papir" + (laast ? " laast" : ""),
-        onclick: () => { if (!laast) koerKapitel(spil, k); },
+        onclick: () => {
+          if (!laast) return koerKapitel(spil, k);
+          spil.fortael([forrige
+            ? `Du skal spille bane ${forrige.nummer}, ${forrige.titel}, først.`
+            : `Den her bane er ikke åben endnu. ${dato}.`]);
+        },
       },
         el("span", { class: "nr" }, String(k.nummer)),
         el("span", { class: "info" }, k.titel, el("small", {}, dato)),

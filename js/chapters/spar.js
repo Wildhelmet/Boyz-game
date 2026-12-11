@@ -561,6 +561,7 @@ export default {
   titel: "Spar er spar",
   undertitel: "Et spil kort",
   aabner: null, // fx "2027-02-01" for at låse kapitlet op på en dato
+  kraever: "demo", // låst indtil Prøvetur er klaret
   intro: (spil) => [
     { hvem: "Fortælleren", tekst: "Drengene spiller kort." },
     { hvem: "Fortælleren", tekst: "Tryk for at gå hen til bordet." },

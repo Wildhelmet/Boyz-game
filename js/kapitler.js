@@ -29,8 +29,19 @@ function markerKlaret(id) {
 
 // Et kapitel kan låses op på en bestemt dato, fx "2027-02-01".
 export function erLaast(kapitel) {
-  if (new URLSearchParams(location.search).has("alt")) return false; // ?alt låser alt op (til test)
-  return !!kapitel.aabner && new Date() < new Date(kapitel.aabner + "T00:00:00");
+  return !!laasGrund(kapitel);
+}
+
+// Hvorfor er kapitlet låst? null = åbent.
+//   { type: "dato" }            – åbner først på `aabner`-datoen
+//   { type: "kraever", kapitel } – man skal klare et andet kapitel først (`kraever: "id"`)
+export function laasGrund(kapitel) {
+  if (new URLSearchParams(location.search).has("alt")) return null; // ?alt låser alt op (til test)
+  if (kapitel.aabner && new Date() < new Date(kapitel.aabner + "T00:00:00")) return { type: "dato" };
+  if (kapitel.kraever && !klaredeKapitler().includes(kapitel.kraever)) {
+    return { type: "kraever", kapitel: KAPITLER.find((k) => k.id === kapitel.kraever) };
+  }
+  return null;
 }
 
 export async function koerKapitel(spil, kapitel) {
