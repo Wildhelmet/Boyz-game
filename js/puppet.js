@@ -2,6 +2,7 @@
 // Animationer er nøglestillinger, som afspilles i stopmotion-tempo,
 // og hver ramme får et lille tilfældigt ryk ("boil").
 
+import * as lyd from "./lyd.js";
 import { tegnLogo, TSHIRT_SORT, TSHIRT_SORT_MOERK } from "./overkrop.js";
 import { papStykke, tegnStykke, trapezPunkter, ellipsePunkter, splitnaal, hash, lavLaerred, klippetKant, sti, papirTekstur } from "./paper.js";
 
@@ -196,6 +197,13 @@ export class Dukke {
         this.y += (dy / d) * trin;
       }
     }
+    // Skridt-lyd hver gang en fod rammer jorden
+    if (this.anim === "gaa") {
+      const a = ANIMATIONER.gaa;
+      const i = Math.floor((spil.billede - this.animStart) / a.hold) % a.stillinger.length;
+      if (i !== this._sidsteStilling && i % 3 === 0) lyd.skridt();
+      this._sidsteStilling = i;
+    } else this._sidsteStilling = -1;
   }
 
   _stilling(spil) {

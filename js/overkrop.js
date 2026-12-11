@@ -2,6 +2,7 @@
 // Sort heavy metal-t-shirt med et påfundet bandnavn, og arme der fægter
 // med sjove fagter i stopmotion.
 
+import * as lyd from "./lyd.js";
 import { papStykke, tegnStykke, trapezPunkter, splitnaal, hash } from "./paper.js";
 
 const GRAD = Math.PI / 180;
@@ -83,6 +84,7 @@ export class Overkrop {
     this.fagt = fagt;
     this.fagtStart = 0;
     this.tilfaeldig = false; // true = skifter selv mellem sjove fagter
+    this.lyde = true;        // snakker volapyk, når den fægter
     this._naesteSkift = 0;
     this._byg();
   }
@@ -120,6 +122,12 @@ export class Overkrop {
       const r = (hash(spil.billede, this.seed) + 1) / 2;
       const navn = r < 0.3 ? "hvil" : SJOVE[Math.floor(r * 97) % SJOVE.length];
       this.saetFagt(navn, spil);
+      // Pjattet snak (og en prut i ny og næ), når de fægter
+      if (navn !== "hvil" && this.lyde) {
+        const t = (hash(spil.billede, this.seed + 7) + 1) / 2;
+        if (t < 0.07) lyd.prut();
+        else if (t < 0.32) lyd.snak(this.karakter.stemme || 220, 3 + Math.floor(t * 6));
+      }
       this._naesteSkift = spil.billede + 14 + Math.floor(r * 22);
     }
   }

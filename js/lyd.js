@@ -1,0 +1,298 @@
+// Lyd: alle lydeffekter og musikken laves direkte i browseren (Web Audio),
+// så der ikke skal bruges lydfiler. Lyden starter ved første tryk
+// (telefoner tillader ikke lyd, før man har rørt skærmen).
+
+const SLUKKET_NOEGLE = "boyz.lydSlukket";
+
+let ctx = null;
+let hoved = null;     // samlet lydstyrke (til mute)
+let musikBus = null;
+let stoejBuffer = null;
+let slukket = false;
+try { slukket = localStorage.getItem(SLUKKET_NOEGLE) === "1"; } catch (e) { /* */ }
+
+function start() {
+  if (ctx) {
+    if (ctx.state === "suspended") ctx.resume();
+    return;
+  }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  ctx = new AC();
+  hoved = ctx.createGain();
+  hoved.gain.value = slukket ? 0 : 0.9;
+  hoved.connect(ctx.destination);
+  musikBus = ctx.createGain();
+  musikBus.gain.value = 0.16;
+  musikBus.connect(hoved);
+  // Hvid støj, som kort- og skridtlydene klippes ud af
+  stoejBuffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+  const d = stoejBuffer.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  startMusik();
+}
+
+// Første tryk et hvilket som helst sted starter lyden
+for (const h of ["pointerdown", "touchend", "keydown"]) {
+  window.addEventListener(h, start, { passive: true });
+}
+
+export function erSlukket() { return slukket; }
+
+export function slaaLyd(til) {
+  slukket = !til;
+  try { localStorage.setItem(SLUKKET_NOEGLE, slukket ? "1" : "0"); } catch (e) { /* */ }
+  if (hoved) hoved.gain.setTargetAtTime(slukket ? 0 : 0.9, ctx.currentTime, 0.05);
+}
+
+// ---------- Byggeklodser ----------
+
+function stoej(t, varighed, { type = "bandpass", frekvens = 2000, q = 1, styrke = 0.5, fald = varighed } = {}) {
+  const k = ctx.createBufferSource();
+  k.buffer = stoejBuffer;
+  const f = ctx.createBiquadFilter();
+  f.type = type;
+  f.frequency.value = frekvens;
+  f.Q.value = q;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(styrke, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + fald);
+  k.connect(f).connect(g).connect(hoved);
+  k.start(t, Math.random() * 0.5, varighed);
+}
+
+function tone(t, frekvens, varighed, { type = "triangle", styrke = 0.3, ud = hoved, glid = null } = {}) {
+  const o = ctx.createOscillator();
+  o.type = type;
+  o.frequency.setValueAtTime(frekvens, t);
+  if (glid) o.frequency.exponentialRampToValueAtTime(glid, t + varighed);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(styrke, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + varighed);
+  o.connect(g).connect(ud);
+  o.start(t);
+  o.stop(t + varighed + 0.05);
+}
+
+const klar = () => ctx && !slukket && ctx.state === "running";
+
+// ---------- Effekter ----------
+
+// Et kort der smides på bordet: et kort "svup" og et lille klask
+export function kort(hoejde = 1) {
+  if (!klar()) return;
+  const t = ctx.currentTime;
+  stoej(t, 0.09, { type: "highpass", frekvens: 2500 * hoejde, styrke: 0.35, fald: 0.08 });
+  stoej(t + 0.06, 0.05, { frekvens: 1200 * hoejde, q: 2, styrke: 0.4, fald: 0.04 });
+}
+
+// Flere kort på én gang (de andre spillere)
+export function flereKort(n = 4) {
+  if (!klar()) return;
+  for (let i = 0; i < n; i++) setTimeout(() => kort(0.8 + Math.random() * 0.4), i * 45);
+}
+
+// Stikket samles ind
+export function saml() {
+  if (!klar()) return;
+  const t = ctx.currentTime;
+  stoej(t, 0.18, { frekvens: 1800, q: 0.7, styrke: 0.25, fald: 0.18 });
+}
+
+// Et skridt på grus
+export function skridt() {
+  if (!klar()) return;
+  const t = ctx.currentTime;
+  stoej(t, 0.07, { type: "lowpass", frekvens: 600 + Math.random() * 300, styrke: 0.5, fald: 0.07 });
+  stoej(t, 0.05, { frekvens: 3000, q: 1, styrke: 0.06, fald: 0.05 });
+}
+
+// Lille klik på knapper
+export function klik() {
+  if (!klar()) return;
+  tone(ctx.currentTime, 900, 0.05, { type: "square", styrke: 0.06 });
+}
+
+// Lammeren: et dumpt slag og et "boing"
+export function lammer() {
+  if (!klar()) return;
+  const t = ctx.currentTime;
+  stoej(t, 0.2, { type: "lowpass", frekvens: 300, styrke: 1, fald: 0.2 });
+  tone(t, 110, 0.25, { type: "sine", styrke: 0.6, glid: 45 });
+  tone(t + 0.12, 300, 0.45, { type: "sine", styrke: 0.2, glid: 900 });
+}
+
+// Sejr: en glad trompet-agtig fanfare
+export function vandt() {
+  if (!klar()) return;
+  const t = ctx.currentTime;
+  [523, 659, 784, 1047].forEach((f, i) => tone(t + i * 0.12, f, i === 3 ? 0.6 : 0.16, { type: "square", styrke: 0.09 }));
+}
+
+// Nederlag: "wah wah wah wahhh"
+export function tabte() {
+  if (!klar()) return;
+  const t = ctx.currentTime;
+  [[392, 370], [370, 349], [349, 330], [330, 262]].forEach(([a, b], i) =>
+    tone(t + i * 0.32, a, i === 3 ? 0.9 : 0.28, { type: "sawtooth", styrke: 0.07, glid: b }));
+}
+
+// ---------- Baggrundsmusik ----------
+// En lille, rolig vise i loop: bas, akkorder og en simpel melodi.
+
+const BPM = 96;
+const SLAG = 60 / BPM;
+// Akkorder (grundtoner i Hz) – 4 takter
+const AKKORDER = [
+  [110, 165, 220, 277],   // A
+  [147, 220, 294, 370],   // D
+  [123, 185, 247, 311],   // B
+  [165, 247, 330, 415],   // E
+];
+// Melodi pr. takt: [slag, frekvens, længde i slag]
+const MELODI = [
+  [[0, 440, 1], [1, 554, 0.5], [1.5, 494, 0.5], [2, 440, 1], [3, 370, 1]],
+  [[0, 440, 1.5], [1.5, 370, 0.5], [2, 294, 2]],
+  [[0, 494, 1], [1, 466, 0.5], [1.5, 415, 0.5], [2, 370, 1], [3, 415, 1]],
+  [[0, 330, 1], [1, 415, 1], [2, 494, 2]],
+];
+
+let musikTakt = 0;
+let naesteTakt = 0;
+
+function startMusik() {
+  naesteTakt = ctx.currentTime + 0.2;
+  setInterval(planlaeg, 200);
+}
+
+function planlaeg() {
+  if (!ctx || ctx.state !== "running") return;
+  while (naesteTakt < ctx.currentTime + 1) {
+    const t0 = naesteTakt;
+    const nr = musikTakt % 4;
+    const [bas, ...akkord] = AKKORDER[nr];
+    // Bas på slag 1 og 3
+    tone(t0, bas / 2, SLAG * 1.6, { type: "triangle", styrke: 0.5, ud: musikBus });
+    tone(t0 + SLAG * 2, bas / 2 * 1.5, SLAG * 1.6, { type: "triangle", styrke: 0.4, ud: musikBus });
+    // "Guitar"-anslag på slag 2 og 4
+    for (const s of [1, 3]) akkord.forEach((f, i) => tone(t0 + s * SLAG + i * 0.015, f, SLAG * 0.7, { type: "triangle", styrke: 0.12, ud: musikBus }));
+    // Melodien kun hver anden gang rundt, så den ikke bliver for påtrængende
+    if (Math.floor(musikTakt / 4) % 2 === 1) {
+      for (const [s, f, l] of MELODI[nr]) tone(t0 + s * SLAG, f, l * SLAG * 0.9, { type: "sine", styrke: 0.22, ud: musikBus });
+    }
+    musikTakt++;
+    naesteTakt += SLAG * 4;
+  }
+}
+
+// ---------- Fjollede stemmer ----------
+// Hver figur har sin egen stemmehøjde. Stemmerne er pjattet volapyk
+// (hurtige, hoppende "bla-bla"-stavelser) med en prut i ny og næ.
+
+function stavelse(t, f, l, styrke) {
+  // Savtak gennem et "mund"-filter, der åbner og lukker = "bla"
+  const o = ctx.createOscillator();
+  o.type = "sawtooth";
+  o.frequency.setValueAtTime(f, t);
+  o.frequency.linearRampToValueAtTime(f * (0.85 + Math.random() * 0.35), t + l);
+  const mund = ctx.createBiquadFilter();
+  mund.type = "bandpass";
+  mund.Q.value = 3;
+  mund.frequency.setValueAtTime(500, t);
+  mund.frequency.linearRampToValueAtTime(1400 + Math.random() * 900, t + l * 0.4);
+  mund.frequency.linearRampToValueAtTime(600, t + l);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(styrke, t + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + l);
+  o.connect(mund).connect(g).connect(hoved);
+  o.start(t);
+  o.stop(t + l + 0.05);
+}
+
+// Pjattet snak. `stemme` = grundtone (fx 180 for dyb, 320 for lys)
+export function snak(stemme = 220, antal = 4) {
+  if (!klar()) return;
+  let t = ctx.currentTime;
+  for (let i = 0; i < antal; i++) {
+    const l = 0.07 + Math.random() * 0.08;
+    stavelse(t, stemme * (0.8 + Math.random() * 0.6), l, 0.18);
+    t += l + 0.02;
+  }
+}
+
+// Fjollet grin: "ha-ha-ha" der falder i tone
+export function grin(stemme = 220) {
+  if (!klar()) return;
+  const t = ctx.currentTime;
+  for (let i = 0; i < 5; i++) stavelse(t + i * 0.13, stemme * (1.3 - i * 0.07), 0.1, 0.2);
+}
+
+// En prut (dyb, rumlende og lidt boblende)
+export function prut() {
+  if (!klar()) return;
+  const t = ctx.currentTime;
+  const l = 0.35 + Math.random() * 0.4;
+  const o = ctx.createOscillator();
+  o.type = "sawtooth";
+  o.frequency.setValueAtTime(90 + Math.random() * 30, t);
+  o.frequency.linearRampToValueAtTime(55, t + l);
+  // Boblende: lydstyrken vibrerer hurtigt
+  const lfo = ctx.createOscillator();
+  lfo.frequency.value = 18 + Math.random() * 12;
+  const lfoG = ctx.createGain();
+  lfoG.gain.value = 0.25;
+  const f = ctx.createBiquadFilter();
+  f.type = "lowpass";
+  f.frequency.value = 420;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.45, t + 0.03);
+  g.gain.setValueAtTime(0.4, t + l * 0.7);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + l);
+  lfo.connect(lfoG).connect(g.gain);
+  o.connect(f).connect(g).connect(hoved);
+  o.start(t); lfo.start(t);
+  o.stop(t + l + 0.05); lfo.stop(t + l + 0.05);
+}
+
+// ---------- En hund der gør i baggrunden ----------
+
+function vuf(t, styrke) {
+  // Et kort "vuf": tone der hopper op og falder, plus lidt hæs støj
+  const o = ctx.createOscillator();
+  o.type = "sawtooth";
+  o.frequency.setValueAtTime(260, t);
+  o.frequency.exponentialRampToValueAtTime(520, t + 0.03);
+  o.frequency.exponentialRampToValueAtTime(200, t + 0.14);
+  const f = ctx.createBiquadFilter();
+  f.type = "bandpass";
+  f.frequency.value = 900;
+  f.Q.value = 1.2;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(styrke, t + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+  // Langt væk: lidt dæmpet
+  const fjern = ctx.createBiquadFilter();
+  fjern.type = "lowpass";
+  fjern.frequency.value = 2200;
+  o.connect(f).connect(g).connect(fjern).connect(hoved);
+  o.start(t);
+  o.stop(t + 0.2);
+  stoej(t, 0.12, { frekvens: 1100, q: 1, styrke: styrke * 0.5, fald: 0.12 });
+}
+
+export function hund() {
+  if (!klar()) return;
+  const t = ctx.currentTime;
+  const n = 1 + Math.floor(Math.random() * 3);
+  for (let i = 0; i < n; i++) vuf(t + i * (0.22 + Math.random() * 0.1), 0.09);
+}
+
+// Hunden gør af sig selv med 8-20 sekunders mellemrum
+function hundTimer() {
+  setTimeout(() => { hund(); hundTimer(); }, 8000 + Math.random() * 12000);
+}
+hundTimer();

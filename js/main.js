@@ -7,8 +7,20 @@ import { hentKarakterer, gemtKarakterId } from "./hoveder.js";
 import { KAPITLER, koerKapitel, klaredeKapitler, erLaast } from "./kapitler.js";
 import { Kulisse } from "./kulisse.js";
 import { Dukke } from "./puppet.js";
+import * as lyd from "./lyd.js";
 
 const spil = new Spil(document.getElementById("game"), document.getElementById("ui"));
+
+// Klik-lyd på alle knapper
+document.getElementById("ui").addEventListener("pointerdown", (e) => {
+  if (e.target.closest("button")) lyd.klik();
+});
+
+// Lyd til/fra-knap (huskes på telefonen)
+const lydKnap = document.getElementById("lydknap");
+const visLydKnap = () => { lydKnap.textContent = lyd.erSlukket() ? "🔇" : "🔊"; };
+lydKnap.addEventListener("click", () => { lyd.slaaLyd(lyd.erSlukket()); visLydKnap(); });
+visLydKnap();
 
 // ---------- Menuen ----------
 
