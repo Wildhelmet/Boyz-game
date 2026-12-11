@@ -49,7 +49,7 @@ export const KARAKTERER = [
     stemme: 165, // stemmehøjde (Hz) til den pjattede snak
     navn: "Dullan",
     hvem: "Troels",
-    hoveder: { glad: "foto-02.png", vinder: "foto-11.png", taber: "foto-12.png" },
+    hoveder: { glad: "foto-11.png", vinder: "foto-11.png", taber: "foto-12.png" },
     farver: { jakke: "#5d7a4a", jakkeMoerk: "#4a6339", bukser: "#4a4038" },
     knapper: [{ tekst: "8" }, { tekst: "9" }, { tekst: "10" }],
   },
@@ -59,7 +59,7 @@ export const KARAKTERER = [
     stemme: 300, // stemmehøjde (Hz) til den pjattede snak
     navn: "Ped",
     hvem: "Søren",
-    hoveder: { glad: "foto-03.png", vinder: "foto-01.png", taber: "foto-03.png" },
+    hoveder: { glad: "foto-01.png", vinder: "foto-01.png", taber: "foto-14.png" },
     farver: { jakke: "#c98a2e", jakkeMoerk: "#a86f20", bukser: "#3b3a3f" },
     knapper: [{ tekst: "0" }, { tekst: "0" }, { tekst: "0" }],
   },
@@ -69,7 +69,7 @@ export const KARAKTERER = [
     stemme: 230, // stemmehøjde (Hz) til den pjattede snak
     navn: "Sgarnet",
     hvem: "Emil",
-    hoveder: { glad: "foto-06.png", vinder: "foto-13.png", taber: "foto-08.png" },
+    hoveder: { glad: "foto-13.png", vinder: "foto-13.png", taber: "foto-08.png" },
     farver: { jakke: "#5f7896", jakkeMoerk: "#4b6180", bukser: "#4a4038" },
     knapper: [{ tekst: "3" }, { tekst: "4" }, { tekst: "5" }],
   },
