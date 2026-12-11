@@ -170,3 +170,40 @@ html, body {
 }
 .hud > * { pointer-events: auto; }
 .hud .maal { padding: 8px 14px 10px; font-size: 20px; }
+
+/* ---------- Karaktervalg ---------- */
+
+.figurer {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  width: min(340px, 92vw);
+}
+.figur {
+  border: 0; font-family: inherit; color: var(--blaek); cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 10px 8px 12px;
+  font-size: 24px;
+  transform: rotate(var(--drej, 0deg));
+}
+.figur:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 7px); }
+.figur img { width: 78%; max-height: 17vh; object-fit: contain; filter: drop-shadow(2px 3px 0 rgba(0,0,0,.35)); }
+.figur:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 rgba(0,0,0,.35); }
+
+/* ---------- Kortspil: meld og resultat ---------- */
+
+.meld {
+  position: absolute;
+  left: 50%; top: 40%;
+  transform: translate(-50%, -50%) rotate(-1deg);
+  width: min(320px, 88vw);
+  padding: 14px 18px 18px;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  text-align: center;
+}
+.meld p { margin: 0; font-size: 22px; }
+.meld .knap { min-width: 180px; max-width: 100%; overflow-wrap: anywhere; }
+.meld h2 { margin: 0; font-size: 40px; font-weight: normal; }
+.meld h2.vandt { color: var(--groen); }
+.meld h2.tabte { color: var(--roed); }
+.meld .spar-er-spar { font-size: 26px; color: var(--roed); }

@@ -4,8 +4,8 @@ Et lille 2D-spil til Boyz tur 2027. Kører i browseren på mobilen, ingen instal
 
 ## Sådan virker det
 
-- Når man starter, tager man en selfie. Hovedet klippes ud som et papir-udklip og sættes på en lille papdukke.
-- Billedet gemmes kun i telefonens browser. Det sendes aldrig nogen steder hen.
+- Når man starter, vælger man sin figur: Jewi, Vånne, Dullan, Ped eller Sgarnet. Hovedet (et udklippet foto) sættes på en lille papdukke.
+- Selfie-kameraet (`js/selfie.js`) er sat på pause og kan kobles på igen senere.
 - Spillet er delt op i kapitler. Hvert kapitel har samme opbygning: intro (fortælle-kort), opgave (minispillet) og slutning.
 
 ## Filer
@@ -17,11 +17,20 @@ Et lille 2D-spil til Boyz tur 2027. Kører i browseren på mobilen, ingen instal
 | `js/engine.js` | Motoren: lærred, stopmotion-ur (12 billeder/sek), scener, tryk, fortælle-kort |
 | `js/paper.js` | Papirtekstur, klippede kanter, splitnåle |
 | `js/puppet.js` | Papdukken og dens animationer (stå, gå, vink, jubel) |
-| `js/selfie.js` | Kamera, udklip af hovedet |
+| `js/karakterer.js` | **Figurerne: navne, hoved-billeder og kortspil-knapper. Ret her.** |
+| `js/hoveder.js` | Indlæser hovederne og sætter papirkant på |
+| `js/karaktervalg.js` | Skærmen "Spil som…" |
+| `assets/hoveder/` | Udklippede hoveder (foto-01.png … foto-13.png) |
+| `js/chapters/spar.js` | Kapitel 1: kortspillet "Spar er spar" |
+| `js/selfie.js` | Kamera, udklip af hovedet (på pause) |
 | `js/kulisse.js` | Baggrund af revet papir |
 | `js/kapitler.js` | Listen over kapitler og hvordan et kapitel afvikles |
 | `js/opgave.js` | Grundklasse for et minispil |
 | `js/chapters/demo.js` | Demo-kapitlet "Prøvetur" (skabelon for nye kapitler) |
+
+## Skift et hoved
+
+Åbn `js/karakterer.js` og skriv et andet filnavn ud for `glad`, `vinder` eller `taber`. Nye hoveder lægges i `assets/hoveder/` som PNG med gennemsigtig baggrund.
 
 ## Nyt kapitel
 

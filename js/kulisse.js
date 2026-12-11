@@ -1,5 +1,5 @@
 // En kulisse (baggrund) bygget af lag af revet papir, som i et dukketeater.
-// Den tegnes i to let forskellige udgaver, som skifter i stopmotion-tempo.
+// Den står stille (ingen flimren); kun figurer og småting bevæger sig i stopmotion.
 
 import { lavLaerred, klippetKant, sti, papirTekstur, rng } from "./paper.js";
 
@@ -31,7 +31,7 @@ export class Kulisse {
     const noegle = `${spil.B}x${spil.H}x${spil.dpr}`;
     if (noegle === this._noegle) return;
     this._noegle = noegle;
-    this.udgaver = [0, 1].map((v) => this._tegnUdgave(spil, this.seed + v * 17));
+    this.udgaver = [this._tegnUdgave(spil, this.seed)]; // Én fast udgave: baggrunden må ikke flimre
   }
 
   _tegnUdgave(spil, seed) {

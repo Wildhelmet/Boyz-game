@@ -6,10 +6,12 @@
 
 import { el } from "./engine.js";
 import demo from "./chapters/demo.js";
+import spar from "./chapters/spar.js";
 export { OpgaveScene } from "./opgave.js";
 
 export const KAPITLER = [
   demo,
+  spar,
   // Kapitel 1-5 kommer her, når temaerne er besluttet.
 ];
 
@@ -35,13 +37,14 @@ export async function koerKapitel(spil, kapitel) {
   spil.rydUI();
   const scene = kapitel.lavScene(spil);
   spil.skiftScene(scene);
-  await spil.fortael(kapitel.intro);
+  await spil.fortael(typeof kapitel.intro === "function" ? kapitel.intro(spil) : kapitel.intro);
   if (spil.scene !== scene) return;
   scene.begynd(spil);
   await scene.faerdig;
   if (spil.scene !== scene) return;
   scene.skjulHud(spil);
-  await spil.fortael(kapitel.outro);
+  // outro kan være en funktion, så slutningen afhænger af hvordan det gik
+  await spil.fortael(typeof kapitel.outro === "function" ? kapitel.outro(spil, scene) : kapitel.outro);
   if (spil.scene !== scene) return;
   markerKlaret(kapitel.id);
   spil.tilMenu();

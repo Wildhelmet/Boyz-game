@@ -1,7 +1,9 @@
-// Start: hent hovedet (eller tag en selfie) og vis menuen.
+// Start: vælg figur (eller brug den sidst valgte) og vis menuen.
+// Selfien (js/selfie.js) er sat på pause; den kan kobles på igen senere.
 
 import { Spil, el } from "./engine.js";
-import { SelfieScene, hentGemtHoved } from "./selfie.js";
+import { KaraktervalgScene } from "./karaktervalg.js";
+import { hentKarakterer, gemtKarakterId } from "./hoveder.js";
 import { KAPITLER, koerKapitel, klaredeKapitler, erLaast } from "./kapitler.js";
 import { Kulisse } from "./kulisse.js";
 import { Dukke } from "./puppet.js";
@@ -13,7 +15,7 @@ const spil = new Spil(document.getElementById("game"), document.getElementById("
 class MenuScene {
   constructor() {
     this.kulisse = new Kulisse();
-    this.dukke = new Dukke(spil.hoved);
+    this.dukke = new Dukke(spil.hoved, { farver: spil.farver });
     this.dukke.spil("vink");
   }
 
@@ -35,7 +37,7 @@ class MenuScene {
     spil.ui.append(el("div", { class: "skaerm", style: "justify-content:flex-start;padding-top:calc(28px + env(safe-area-inset-top))" },
       el("h1", { class: "titel" }, "Boyz tur", el("br"), "2027"),
       liste,
-      el("button", { class: "knap lille", onclick: () => tagSelfie() }, "Tag et nyt billede")));
+      el("button", { class: "knap lille", onclick: () => vaelgFigur() }, `Du er ${spil.karakter.navn} · Skift figur`)));
   }
 
   tilpas() {
@@ -65,9 +67,17 @@ class MenuScene {
 
 spil.tilMenu = () => spil.skiftScene(new MenuScene());
 
-function tagSelfie() {
-  spil.skiftScene(new SelfieScene((hoved) => {
-    if (hoved) spil.hoved = hoved;
+let karakterer = [];
+
+function brugKarakter(k) {
+  spil.karakter = k;
+  spil.hoved = k.hoveder.glad;
+  spil.farver = k.farver;
+}
+
+function vaelgFigur() {
+  spil.skiftScene(new KaraktervalgScene(karakterer, (k) => {
+    brugKarakter(k);
     spil.tilMenu();
   }));
 }
@@ -75,7 +85,11 @@ function tagSelfie() {
 // ---------- Start ----------
 
 (async () => {
-  spil.hoved = await hentGemtHoved();
-  if (spil.hoved) spil.tilMenu();
-  else tagSelfie();
+  karakterer = await hentKarakterer();
+  spil.karakterer = karakterer;
+  const gemt = karakterer.find((k) => k.id === gemtKarakterId());
+  if (gemt) {
+    brugKarakter(gemt);
+    spil.tilMenu();
+  } else vaelgFigur();
 })();
