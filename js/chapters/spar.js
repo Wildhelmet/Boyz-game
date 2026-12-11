@@ -8,6 +8,7 @@ import { el } from "../engine.js";
 import { Kulisse } from "../kulisse.js";
 import { Dukke } from "../puppet.js";
 import { Overkrop } from "../overkrop.js";
+import * as lyd from "../lyd.js";
 import { papStykke, tegnStykke, trapezPunkter, hash, lavLaerred, klippetKant, sti, papirTekstur, rng } from "../paper.js";
 
 const SPAR = ["A", "K", "D", "B", "10", "9", "8"]; // De 7 højeste spar, es højest
@@ -254,10 +255,11 @@ class SparScene extends OpgaveScene {
       this.koe.push({ vent: s ? 2 : 1, goer: () => {
         const k = this.haand[s];
         k.ude = true;
+        lyd.kort();
         this._flyv(this.kortBilleder[s], this._vifteSted(s), { x: L.mig.x, y: L.stikY + 62, r: hash(s, 3) * 0.2 }, 2);
       } });
       // De andre lægger deres kort på samme tid (hurtigere runde)
-      this.koe.push({ vent: 1, goer: () => this.andre.forEach((_, i) => {
+      this.koe.push({ vent: 1, goer: () => lyd.flereKort(this.andre.length) || this.andre.forEach((_, i) => {
           const fra = L.andre[i];
           const vinkel = (i / Math.max(1, this.andre.length - 1) - 0.5) * 2;
           const til = { x: spil.B / 2 + vinkel * 70, y: L.stikY - 24 + Math.abs(vinkel) * 14, r: vinkel * 0.35 + hash(s, i) * 0.15 };
@@ -267,6 +269,7 @@ class SparScene extends OpgaveScene {
         // Stikket samles ind til spilleren
         for (const p of this.paaBordet) this._flyv(this.bagside, p, { x: L.bunke.x + hash(s, 1) * 3, y: L.bunke.y - this.stik * 2, r: 0.1 }, 2, true);
         this.paaBordet = [];
+        lyd.saml();
         this.stik++;
         this.visHud(spil, `Stik: ${this.stik}`);
       } });
@@ -288,6 +291,8 @@ class SparScene extends OpgaveScene {
       o.hoved = offer.hoveder.taber;
       o.tilfaeldig = false;
       o.saetFagt("hovedet", spil);
+      lyd.lammer();
+      setTimeout(() => lyd.snak(offer.stemme || 200, 3), 350);
       this.boble = { tekst: "AV!", x: maal.x, y: maal.y + 50, tid: 24 };
     } });
     this.koe.push({ vent: 24, goer: () => {
@@ -308,6 +313,12 @@ class SparScene extends OpgaveScene {
 
   _slut(spil, vandt) {
     this.vandt = vandt;
+    if (vandt) lyd.vandt();
+    else {
+      lyd.tabte();
+      // De andre griner af en
+      this.andre.slice(0, 2).forEach((k, i) => setTimeout(() => lyd.grin(k.stemme || 220), 1400 + i * 350));
+    }
     this.jeg.hoved = vandt ? this.mig.hoveder.vinder : this.mig.hoveder.taber;
     this.jeg.saetFagt(vandt ? "jubel" : "hovedet", spil);
     this.folk.forEach((o, i) => {
