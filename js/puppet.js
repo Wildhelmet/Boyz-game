@@ -273,8 +273,7 @@ export class Dukke {
     ctx.translate(0, -44);
     tegnStykke(ctx, this.hals);
     ctx.rotate((s.hoved + ryk(50, 1.8)) * GRAD);
-    // Hovedet spejles ikke, så selfien altid vender rigtigt
-    ctx.scale(this.retning, 1);
+    // Hovedet vender med kroppen (alle fotos vender mod højre)
     const hb = 58, hh = hb * (this.hoved.height / this.hoved.width);
     ctx.drawImage(this.hoved, -hb / 2, -hh + 8, hb, hh);
     ctx.restore();
