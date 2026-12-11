@@ -154,7 +154,7 @@ html, body {
   transform: translateX(-50%) rotate(-1deg);
   width: min(360px, 92vw);
   padding: 18px 22px 22px;
-  font-size: 22px;
+  font-size: 28px;
   line-height: 1.25;
 }
 .kort .hvem { color: var(--roed); font-size: 18px; display: block; margin-bottom: 2px; }
@@ -169,7 +169,7 @@ html, body {
   pointer-events: none;
 }
 .hud > * { pointer-events: auto; }
-.hud .maal { padding: 8px 14px 10px; font-size: 20px; }
+.hud .maal { padding: 8px 14px 10px; font-size: 24px; }
 
 /* ---------- Karaktervalg ---------- */
 
@@ -201,9 +201,9 @@ html, body {
   display: flex; flex-direction: column; align-items: center; gap: 10px;
   text-align: center;
 }
-.meld p { margin: 0; font-size: 22px; }
-.meld .knap { min-width: 180px; max-width: 100%; overflow-wrap: anywhere; }
-.meld h2 { margin: 0; font-size: 40px; font-weight: normal; }
+.meld p { margin: 0; font-size: 30px; }
+.meld .knap { font-size: 30px; min-width: 180px; max-width: 100%; overflow-wrap: anywhere; }
+.meld h2 { margin: 0; font-size: 48px; font-weight: normal; }
 .meld h2.vandt { color: var(--groen); }
 .meld h2.tabte { color: var(--roed); }
-.meld .spar-er-spar { font-size: 26px; color: var(--roed); }
+.meld .spar-er-spar { font-size: 32px; color: var(--roed); }

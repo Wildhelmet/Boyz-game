@@ -179,12 +179,12 @@ class SparScene extends OpgaveScene {
 
   begynd(spil) {
     super.begynd(spil);
-    this.visHud(spil, "Meld dine stik");
+    this.visHud(spil, "Meld!");
     const knapper = this.mig.knapper.map((k) => el("button", {
       class: "knap meld-knap", onclick: () => this._meld(spil, k),
     }, k.tekst));
     this.meldPanel = el("div", { class: "meld papir" },
-      el("p", {}, "Hvor mange stik melder du?"), ...knapper);
+      el("p", {}, "Hvor mange stik?"), ...knapper);
     spil.ui.append(this.meldPanel);
   }
 
@@ -192,7 +192,7 @@ class SparScene extends OpgaveScene {
     if (this.meldt) return;
     this.meldt = knap;
     this.meldPanel.remove();
-    this.visHud(spil, `Meldt: ${knap.tekst}`);
+    this.visHud(spil, knap.vinder ? "Lammer!" : "Stik: 0");
     if (knap.vinder) this._lammer(spil, knap);
     else this._spilRunden(spil);
   }
@@ -202,28 +202,27 @@ class SparScene extends OpgaveScene {
     const L = this.lay;
     let lille = 0;
     for (let s = 0; s < 7; s++) {
-      this.koe.push({ vent: s ? 4 : 2, goer: () => {
+      this.koe.push({ vent: s ? 2 : 1, goer: () => {
         const k = this.haand[s];
         k.ude = true;
-        this._flyv(this.kortBilleder[s], this._vifteSted(s), { x: L.mig.x, y: L.stikY + 62, r: hash(s, 3) * 0.2 }, 3);
+        this._flyv(this.kortBilleder[s], this._vifteSted(s), { x: L.mig.x, y: L.stikY + 62, r: hash(s, 3) * 0.2 }, 2);
       } });
-      this.andre.forEach((_, i) => {
-        this.koe.push({ vent: 2, goer: () => {
+      // De andre lægger deres kort på samme tid (hurtigere runde)
+      this.koe.push({ vent: 1, goer: () => this.andre.forEach((_, i) => {
           const fra = L.andre[i];
           const vinkel = (i / Math.max(1, this.andre.length - 1) - 0.5) * 2;
           const til = { x: spil.B / 2 + vinkel * 70, y: L.stikY - 24 + Math.abs(vinkel) * 14, r: vinkel * 0.35 + hash(s, i) * 0.15 };
-          this._flyv(this.smaaKort[lille++ % this.smaaKort.length], { ...fra, r: 0 }, til, 3);
-        } });
-      });
-      this.koe.push({ vent: 5, goer: () => {
+          this._flyv(this.smaaKort[lille++ % this.smaaKort.length], { ...fra, r: 0 }, til, 2);
+      }) });
+      this.koe.push({ vent: 3, goer: () => {
         // Stikket samles ind til spilleren
-        for (const p of this.paaBordet) this._flyv(this.bagside, p, { x: L.bunke.x + hash(s, 1) * 3, y: L.bunke.y - this.stik * 2, r: 0.1 }, 3, true);
+        for (const p of this.paaBordet) this._flyv(this.bagside, p, { x: L.bunke.x + hash(s, 1) * 3, y: L.bunke.y - this.stik * 2, r: 0.1 }, 2, true);
         this.paaBordet = [];
         this.stik++;
-        this.visHud(spil, `Meldt: ${this.meldt.tekst} · Stik: ${this.stik}`);
+        this.visHud(spil, `Stik: ${this.stik}`);
       } });
     }
-    this.koe.push({ vent: 8, goer: () => this._slut(spil, false) });
+    this.koe.push({ vent: 5, goer: () => this._slut(spil, false) });
   }
 
   // Den hemmelige vinder: giv Dullan en lammer
@@ -240,7 +239,7 @@ class SparScene extends OpgaveScene {
       this.boble = { tekst: "AV!", x: maal.x, y: maal.y + 40, tid: 24 };
     } });
     this.koe.push({ vent: 24, goer: () => {
-      this.boble = { tekst: `${offer.navn} glemte at tælle stik`, x: spil.B / 2, y: this.lay.stikY, tid: 30 };
+      this.boble = { tekst: `${offer.navn} er ude!`, x: spil.B / 2, y: this.lay.stikY, tid: 30 };
     } });
     this.koe.push({ vent: 26, goer: () => this._slut(spil, true) });
   }
@@ -263,11 +262,11 @@ class SparScene extends OpgaveScene {
     const t = this.meldt.tekst;
     const tal = Number(t);
     let grund;
-    if (vandt) grund = "Ingen tæller stik, når Dullan har fået en lammer.";
-    else if (!Number.isFinite(tal) || t.trim() === "") grund = `"${t}" er ikke et tal. Du tog 7 stik.`;
-    else if (tal > 7) grund = `Du meldte ${t}, men der er kun 7 kort på hånden.`;
-    else if (tal < 0) grund = `Minus ${-tal} stik? Du tog 7.`;
-    else grund = `Du meldte ${t}, men tog alle 7 stik.`;
+    if (vandt) grund = "Dullan fik en lammer!";
+    else if (!Number.isFinite(tal) || t.trim() === "") grund = `${t} er ikke et tal.`;
+    else if (tal > 7) grund = "Du har kun 7 kort.";
+    else if (tal < 0) grund = "Du tog 7 stik.";
+    else grund = "Du tog 7 stik.";
     this.grund = grund;
     spil.ui.append(el("div", { class: "meld papir resultat" },
       el("h2", { class: vandt ? "vandt" : "tabte" }, vandt ? "Du vandt!" : "Du tabte!"),
@@ -332,7 +331,7 @@ class SparScene extends OpgaveScene {
 
     // "spar er spar"
     ctx.save();
-    ctx.font = "30px Haand, sans-serif";
+    ctx.font = "38px Haand, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.translate(spil.B / 2 + hash(b >> 1, 99) * 0.6, L.tekstY);
@@ -367,7 +366,7 @@ class SparScene extends OpgaveScene {
 
   _navn(ctx, tekst, x, y) {
     ctx.save();
-    ctx.font = "16px Haand, sans-serif";
+    ctx.font = "19px Haand, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = "rgba(233,220,195,.85)";
@@ -399,7 +398,7 @@ class SparScene extends OpgaveScene {
 
   _tegnBoble(ctx, spil, b) {
     ctx.save();
-    ctx.font = "22px Haand, sans-serif";
+    ctx.font = "28px Haand, sans-serif";
     const w = ctx.measureText(b.tekst).width + 26;
     ctx.translate(Math.min(spil.B - w / 2 - 6, Math.max(w / 2 + 6, b.x)), b.y);
     ctx.rotate(hash(spil.billede >> 1, 5) * 0.03 - 0.03);
@@ -428,17 +427,17 @@ export default {
   undertitel: "Et spil kort",
   aabner: null, // fx "2027-02-01" for at låse kapitlet op på en dato
   intro: (spil) => [
-    { hvem: "Fortælleren", tekst: `Kortene er givet, ${spil.karakter.navn}. Du sidder med de syv højeste spar.` },
-    { hvem: "Fortælleren", tekst: "Meld hvor mange stik du tager. Husk nu: spar er spar." },
+    { hvem: "Fortælleren", tekst: "Du har de 7 bedste spar." },
+    { hvem: "Fortælleren", tekst: "Hvor mange stik tager du?" },
   ],
   outro: (spil, scene) => scene.vandt
     ? [
-      { hvem: "Fortælleren", tekst: "Det var ikke helt efter reglerne. Men det virkede." },
+      { hvem: "Fortælleren", tekst: "Snyd? Måske. Men du vandt!" },
       { hvem: "Fortælleren", tekst: "Spar er spar." },
     ]
     : [
-      { hvem: "Fortælleren", tekst: "Øv. Kortene var gode, men spar er spar." },
-      { hvem: "Fortælleren", tekst: "Måske går det bedre som en anden figur?" },
+      { hvem: "Fortælleren", tekst: "Øv! Spar er spar." },
+      { hvem: "Fortælleren", tekst: "Prøv en anden figur." },
     ],
   lavScene: (spil) => new SparScene(spil),
 };
