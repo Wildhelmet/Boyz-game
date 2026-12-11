@@ -11,6 +11,8 @@
 // Spillet sætter selv den hvide papirkant på.
 // Mangler et billede, tegner spillet et papir-hoved i stedet.
 //
+// tshirt: navnet på det (påfundne) heavy metal-band på figurens t-shirt.
+//
 // Kortspillet "Spar er spar": hver figur har præcis 3 knapper.
 // `vinder: true` betyder, at knappen vinder runden. Alle andre taber.
 // `lammer: "dullan"` betyder, at knappen giver den figur en lammer.
@@ -18,6 +20,7 @@
 export const KARAKTERER = [
   {
     id: "jewi",
+    tshirt: "SPARDØD", // påfundet metal-band på t-shirten
     navn: "Jewi",
     hvem: "Jesper",
     hoveder: { glad: "foto-10.png", vinder: "foto-10.png", taber: "foto-05.png" },
@@ -26,6 +29,7 @@ export const KARAKTERER = [
   },
   {
     id: "vaanne",
+    tshirt: "LAMMER", // påfundet metal-band på t-shirten
     navn: "Vånne",
     hvem: "Andreas",
     hoveder: { glad: "foto-07.png", vinder: "foto-09.png", taber: "foto-04.png" },
@@ -38,6 +42,7 @@ export const KARAKTERER = [
   },
   {
     id: "dullan",
+    tshirt: "TRUMF", // påfundet metal-band på t-shirten
     navn: "Dullan",
     hvem: "Troels",
     hoveder: { glad: "foto-02.png", vinder: "foto-11.png", taber: "foto-12.png" },
@@ -46,6 +51,7 @@ export const KARAKTERER = [
   },
   {
     id: "ped",
+    tshirt: "NUL STIK", // påfundet metal-band på t-shirten
     navn: "Ped",
     hvem: "Søren",
     hoveder: { glad: "foto-03.png", vinder: "foto-01.png", taber: "foto-03.png" },
@@ -54,6 +60,7 @@ export const KARAKTERER = [
   },
   {
     id: "sgarnet",
+    tshirt: "KNÆGTEN", // påfundet metal-band på t-shirten
     navn: "Sgarnet",
     hvem: "Emil",
     hoveder: { glad: "foto-06.png", vinder: "foto-13.png", taber: "foto-08.png" },

@@ -5,6 +5,9 @@
 
 import { OpgaveScene } from "../opgave.js";
 import { el } from "../engine.js";
+import { Kulisse } from "../kulisse.js";
+import { Dukke } from "../puppet.js";
+import { Overkrop } from "../overkrop.js";
 import { papStykke, tegnStykke, trapezPunkter, hash, lavLaerred, klippetKant, sti, papirTekstur, rng } from "../paper.js";
 
 const SPAR = ["A", "K", "D", "B", "10", "9", "8"]; // De 7 højeste spar, es højest
@@ -14,24 +17,25 @@ const ROED = "#b8442f", SORT = "#2b231f";
 // ---------- Kulisse: et kortbord af pap ----------
 
 class Bord {
-  constructor() { this.udgaver = []; this._noegle = ""; }
+  constructor() { this.lag = null; this._noegle = ""; }
 
-  tegn(ctx, spil, lay) {
+  // del = "vaeg" (bagved de andre spillere) eller "bord" (foran dem)
+  tegn(ctx, spil, lay, del) {
     const noegle = `${spil.B}x${spil.H}x${spil.dpr}`;
     if (noegle !== this._noegle) {
       this._noegle = noegle;
-      this.udgaver = [this._byg(spil, lay, 5)]; // Én fast udgave: ingen flimren
+      this.lag = { vaeg: this._byg(spil, lay, 5, "vaeg"), bord: this._byg(spil, lay, 5, "bord") };
     }
-    const u = this.udgaver[0];
-    ctx.drawImage(u, 0, 0, spil.B, spil.H);
+    ctx.drawImage(this.lag[del], 0, 0, spil.B, spil.H);
   }
 
-  _byg(spil, lay, seed) {
+  _byg(spil, lay, seed, del) {
     const { B, H } = spil;
     const res = spil.skala * spil.dpr;
     const c = lavLaerred(B * res, H * res);
     const ctx = c.getContext("2d");
     ctx.scale(res, res);
+    if (del === "bord") return this._bygBord(ctx, spil, lay, seed, res, c);
     // Væg
     ctx.fillStyle = "#4a3a30";
     ctx.fillRect(0, 0, B, H);
@@ -42,6 +46,11 @@ class Bord {
     g.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, B, H);
+    return c;
+  }
+
+  _bygBord(ctx, spil, lay, seed, res, c) {
+    const { B, H } = spil;
     // Bordkant (træ) og filt
     const top = lay.bordTop, bund = H + 20;
     const kant = klippetKant([[-10, top], [B + 10, top], [B + 10, bund], [-10, bund]], 2.5, seed);
@@ -125,9 +134,17 @@ class SparScene extends OpgaveScene {
     this.bord = new Bord();
     this.mig = spil.karakter;
     this.andre = (spil.karakterer || []).filter((k) => k.id !== this.mig.id).slice(0, 4);
-    this.mitHoved = this.mig.hoveder.glad;
-    this.deresHoved = this.andre.map((k) => k.hoveder.glad);
-    this.ryst = this.andre.map(() => 0);
+    // Først går man hen til bordet ("gaa"), så spilles der kort ("kort")
+    this.fase = "gaa";
+    this.kulisse = new Kulisse(undefined, 3, 2); // to skærme bred
+    this.dukke = new Dukke(spil.hoved, { farver: spil.farver, tshirt: this.mig.tshirt });
+    this.kamX = 0;
+    this.folk = this.andre.map((k, i) => {
+      const o = new Overkrop(k, { seed: i + 3 });
+      o.tilfaeldig = true; // fægter med armene
+      return o;
+    });
+    this.jeg = new Overkrop(this.mig, { seed: 9, fagt: "hold" });
     this.boble = null;          // {tekst, x, y, tid}
     this.haand = SPAR.map((v, i) => ({ v, i, ude: false }));
     this.flyvere = [];          // kort i luften
@@ -166,20 +183,52 @@ class SparScene extends OpgaveScene {
   tilpas(spil) {
     const { B, H } = spil;
     const n = this.andre.length;
+    const bordTop = H * 0.33;
     this.lay = {
-      bordTop: H * 0.2,
-      andre: this.andre.map((_, i) => ({ x: B * ((i + 0.5) / n), y: H * 0.15 })),
-      stikY: H * 0.4,
-      mig: { x: B * 0.5, y: H * 0.64 },
-      vifte: { x: B * 0.5, y: H * 0.84 },
-      tekstY: H * 0.955,
-      bunke: { x: B - 40, y: H * 0.66 },
+      bordTop,
+      andreSkala: 0.95,
+      andre: this.andre.map((_, i) => ({ x: B * ((i + 0.5) / n), y: bordTop + 12 })), // livet
+      stikY: H * 0.5,
+      mig: { x: B * 0.5, y: H * 0.865 },
+      migSkala: 1.25,
+      vifte: { x: B * 0.5, y: H * 0.885 },
+      tekstY: H * 0.965,
+      bunke: { x: B - 40, y: H * 0.62 },
     };
+    // Udenfor: bordet står ca. én skærm til højre
+    const g = this.kulisse.gulv(spil);
+    this.ude = { bordX: B * 1.55, bordY: g.top + 30 };
+    if (!this._placeret) {
+      this._placeret = true;
+      this.dukke.x = B * 0.25;
+      this.dukke.y = (g.top + g.bund) / 2;
+    }
+  }
+
+  // Hovedets midte for en overkrop (til næven og taleboblen)
+  _hovedSted(i) {
+    const p = this.lay.andre[i];
+    return { x: p.x, y: p.y - 78 * this.lay.andreSkala };
   }
 
   begynd(spil) {
     super.begynd(spil);
+    this.visHud(spil, "Gå hen til bordet →");
+  }
+
+  tryk(x, y, spil) {
+    if (!this.aktiv || this.fase !== "gaa") return;
+    const g = this.kulisse.gulv(spil);
+    const tx = Math.min(spil.B * 2 - 20, Math.max(20, x + this.kamX));
+    this.dukke.gaaTil(tx, Math.min(g.bund, Math.max(g.top, y)));
+  }
+
+  // Man er nået hen til bordet: skift til kortbordet
+  async _vedBordet(spil) {
+    this.fase = "kort";
     this.visHud(spil, "Meld!");
+    await spil.fortael(["Du har de 7 bedste spar.", "Hvor mange stik tager du?"]);
+    if (spil.scene !== this) return;
     const knapper = this.mig.knapper.map((k) => el("button", {
       class: "knap meld-knap", onclick: () => this._meld(spil, k),
     }, k.tekst));
@@ -230,13 +279,16 @@ class SparScene extends OpgaveScene {
     let i = this.andre.findIndex((k) => k.id === knap.lammer);
     if (i < 0) i = 0;
     const offer = this.andre[i];
-    const maal = this.lay.andre[i];
-    this.naeve = { fra: { ...this.lay.mig }, til: { x: maal.x, y: maal.y + 10 }, t: 0, n: 5 };
+    const maal = this._hovedSted(i);
+    this.lammerOffer = i;
+    this.naeve = { fra: { x: this.lay.mig.x, y: this.lay.mig.y - 90 }, til: { x: maal.x, y: maal.y + 10 }, t: 0, n: 5 };
     this.koe.push({ vent: 6, goer: () => {
       this.naeve = null;
-      this.ryst[i] = 14;
-      this.deresHoved[i] = offer.hoveder.taber;
-      this.boble = { tekst: "AV!", x: maal.x, y: maal.y + 40, tid: 24 };
+      const o = this.folk[i];
+      o.hoved = offer.hoveder.taber;
+      o.tilfaeldig = false;
+      o.saetFagt("hovedet", spil);
+      this.boble = { tekst: "AV!", x: maal.x, y: maal.y + 50, tid: 24 };
     } });
     this.koe.push({ vent: 24, goer: () => {
       this.boble = { tekst: `${offer.navn} er ude!`, x: spil.B / 2, y: this.lay.stikY, tid: 30 };
@@ -256,8 +308,14 @@ class SparScene extends OpgaveScene {
 
   _slut(spil, vandt) {
     this.vandt = vandt;
-    this.mitHoved = vandt ? this.mig.hoveder.vinder : this.mig.hoveder.taber;
-    if (!vandt) this.deresHoved = this.andre.map((k) => k.hoveder.vinder);
+    this.jeg.hoved = vandt ? this.mig.hoveder.vinder : this.mig.hoveder.taber;
+    this.jeg.saetFagt(vandt ? "jubel" : "hovedet", spil);
+    this.folk.forEach((o, i) => {
+      if (i === this.lammerOffer) return;
+      o.tilfaeldig = false;
+      if (!vandt) o.hoved = this.andre[i].hoveder.vinder;
+      o.saetFagt(vandt ? "skuldre" : "jubel", spil);
+    });
     this.boble = null;
     const t = this.meldt.tekst;
     const tal = Number(t);
@@ -276,6 +334,20 @@ class SparScene extends OpgaveScene {
   }
 
   opdater(dt, spil) {
+    for (const o of this.folk) o.opdater(spil);
+    if (this.fase === "gaa") {
+      const d = this.dukke;
+      const g = this.kulisse.gulv(spil);
+      d.opdater(dt, spil);
+      d.skala = 0.9 + ((d.y - g.top) / (g.bund - g.top)) * 0.3;
+      this.kamX = Math.min(spil.B, Math.max(0, d.x - spil.B * 0.4));
+      if (this.aktiv && d.x >= this.ude.bordX - 100) {
+        d.maal = null;
+        d.spil("staa");
+        this._vedBordet(spil);
+      }
+      return;
+    }
     if (this.koe.length) {
       const f = this.koe[0];
       if (--f.vent <= 0) { this.koe.shift(); f.goer(); }
@@ -286,24 +358,75 @@ class SparScene extends OpgaveScene {
     }
     this.flyvere = this.flyvere.filter((f) => f.t < f.n);
     if (this.naeve) this.naeve.t++;
-    this.ryst = this.ryst.map((r) => Math.max(0, r - 1));
     if (this.boble && --this.boble.tid <= 0) this.boble = null;
   }
 
   // ---------- Tegning ----------
 
+  // Udenfor: gå hen til bordet, hvor de andre sidder
+  _tegnUde(ctx, spil) {
+    const { bordX, bordY } = this.ude;
+    ctx.save();
+    ctx.translate(-this.kamX, 0);
+    this.kulisse.tegn(ctx, spil);
+    if (!this._udeBord) {
+      this._udeBord = {
+        plade: papStykke(trapezPunkter(190, 190, 10, 3), { farve: "#8a6440", seed: 31 }),
+        dug: papStykke([[-92, 0], [92, 0], [86, 34], [-86, 34]], { farve: "#3f6b4a", seed: 32 }),
+        ben: papStykke(trapezPunkter(8, 7, 30, 2), { farve: "#6b4a2e", seed: 33 }),
+        skilt: papStykke(trapezPunkter(84, 84, 26, 3), { farve: "#e9dcc3", seed: 34, efter: (c) => {
+          c.fillStyle = "#b8442f"; c.font = "18px Haand, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+          c.fillText("KORTSPIL", 0, 14);
+        } }),
+        pind: papStykke(trapezPunkter(5, 5, 44, 1), { farve: "#7a6347", seed: 35 }),
+      };
+    }
+    const u = this._udeBord;
+    const tegnBord = () => {
+      // Skilt
+      tegnStykke(ctx, u.pind, bordX - 140, bordY - 44);
+      ctx.save();
+      ctx.translate(bordX - 140, bordY - 64);
+      ctx.rotate(-0.06);
+      spil.skygge(ctx, 2, 3);
+      tegnStykke(ctx, u.skilt);
+      ctx.restore();
+      // De andre sidder bag bordet (kun overkroppen ses)
+      this.folk.forEach((o, i) => {
+        o.x = bordX + (i - 1.5) * 44;
+        o.y = bordY - 30;
+        o.skala = 0.5;
+        o.tegn(ctx, spil);
+      });
+      ctx.save();
+      spil.skygge(ctx, 2, 3);
+      for (const dx of [-80, 80]) tegnStykke(ctx, u.ben, bordX + dx, bordY - 30);
+      tegnStykke(ctx, u.plade, bordX, bordY - 36);
+      tegnStykke(ctx, u.dug, bordX, bordY - 30);
+      ctx.restore();
+    };
+    const ting = [
+      { y: bordY, tegn: tegnBord },
+      { y: this.dukke.y, tegn: () => this.dukke.tegn(ctx, spil) },
+    ].sort((a, b) => a.y - b.y);
+    for (const t of ting) t.tegn();
+    ctx.restore();
+  }
+
   tegn(ctx, spil) {
+    if (this.fase === "gaa") return this._tegnUde(ctx, spil);
     const L = this.lay;
     const b = spil.billede;
-    this.bord.tegn(ctx, spil, L);
+    this.bord.tegn(ctx, spil, L, "vaeg");
 
-    // De andre spillere bag bordet
-    this.andre.forEach((k, i) => {
+    // De andre spillere sidder bag bordet og fægter med armene
+    this.folk.forEach((o, i) => {
       const p = L.andre[i];
-      const r = this.ryst[i] ? Math.sin(this.ryst[i] * 2.3) * 0.25 : 0;
-      this._hoved(ctx, spil, this.deresHoved[i], p.x, p.y, 62, hash(b >> 1, i + 20) * 0.05 + r, i + 20);
-      this._navn(ctx, k.navn, p.x, L.bordTop + 22);
+      o.x = p.x; o.y = p.y; o.skala = L.andreSkala;
+      o.tegn(ctx, spil);
     });
+    this.bord.tegn(ctx, spil, L, "bord");
+    this.andre.forEach((k, i) => this._navn(ctx, k.navn, L.andre[i].x, L.bordTop + 24));
 
     // Stikket på bordet og vundne stik
     for (const k of this.paaBordet) this._kort(ctx, spil, k.billede, k.x, k.y, k.r);
@@ -313,7 +436,8 @@ class SparScene extends OpgaveScene {
     }
 
     // Mig, med kortene foran
-    this._hoved(ctx, spil, this.mitHoved, L.mig.x, L.mig.y, 96, hash(b >> 1, 7) * 0.04, 7);
+    this.jeg.x = L.mig.x; this.jeg.y = L.mig.y; this.jeg.skala = L.migSkala;
+    this.jeg.tegn(ctx, spil);
     this.haand.forEach((k, i) => {
       if (k.ude) return;
       const p = this._vifteSted(i);
@@ -427,8 +551,8 @@ export default {
   undertitel: "Et spil kort",
   aabner: null, // fx "2027-02-01" for at låse kapitlet op på en dato
   intro: (spil) => [
-    { hvem: "Fortælleren", tekst: "Du har de 7 bedste spar." },
-    { hvem: "Fortælleren", tekst: "Hvor mange stik tager du?" },
+    { hvem: "Fortælleren", tekst: "Drengene spiller kort." },
+    { hvem: "Fortælleren", tekst: "Tryk for at gå hen til bordet." },
   ],
   outro: (spil, scene) => scene.vandt
     ? [
