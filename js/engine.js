@@ -121,8 +121,8 @@ export class Spil {
         }
         kort.appendChild(document.createTextNode(l.tekst));
         const v = document.createElement("span");
-        v.className = "videre";
-        v.textContent = i < linjer.length - 1 ? "tryk for at fortsætte ›" : "tryk for at starte ›";
+        v.className = "videre knap roed";
+        v.textContent = "Fortsæt";
         kort.appendChild(v);
       };
       const naeste = (e) => {
