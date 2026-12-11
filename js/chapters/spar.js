@@ -20,9 +20,9 @@ class Bord {
     const noegle = `${spil.B}x${spil.H}x${spil.dpr}`;
     if (noegle !== this._noegle) {
       this._noegle = noegle;
-      this.udgaver = [0, 1].map((v) => this._byg(spil, lay, 5 + v * 13));
+      this.udgaver = [this._byg(spil, lay, 5)]; // Én fast udgave: ingen flimren
     }
-    const u = this.udgaver[Math.floor(spil.billede / 6) % 2];
+    const u = this.udgaver[0];
     ctx.drawImage(u, 0, 0, spil.B, spil.H);
   }
 
