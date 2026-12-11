@@ -11,14 +11,30 @@ let stoejBuffer = null;
 let slukket = false;
 try { slukket = localStorage.getItem(SLUKKET_NOEGLE) === "1"; } catch (e) { /* */ }
 
+// iPhone: spil lyden som "medie", så den også høres når ringer-knappen
+// står på lydløs (Safari 16.4+).
+try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) { /* */ }
+
+// iPhone kræver, at lyden "låses op" inde i selve trykket: genoptag
+// lyd-motoren og afspil en lille stille lyd.
+function laasOp() {
+  if (!ctx) return;
+  if (ctx.state !== "running") ctx.resume().catch(() => {});
+  try {
+    const b = ctx.createBuffer(1, 1, 22050);
+    const k = ctx.createBufferSource();
+    k.buffer = b;
+    k.connect(ctx.destination);
+    k.start(0);
+  } catch (e) { /* */ }
+}
+
 function start() {
-  if (ctx) {
-    if (ctx.state === "suspended") ctx.resume();
-    return;
-  }
+  if (ctx) return laasOp();
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
   ctx = new AC();
+  laasOp();
   hoved = ctx.createGain();
   hoved.gain.value = slukket ? 0 : 0.9;
   hoved.connect(ctx.destination);
@@ -33,9 +49,11 @@ function start() {
 }
 
 // Første tryk et hvilket som helst sted starter lyden
-for (const h of ["pointerdown", "touchend", "keydown"]) {
-  window.addEventListener(h, start, { passive: true });
+for (const h of ["pointerdown", "touchstart", "touchend", "click", "keydown"]) {
+  window.addEventListener(h, start, { passive: true, capture: true });
 }
+// Når man kommer tilbage til fanen, skal lyden ofte låses op igen
+document.addEventListener("visibilitychange", () => { if (!document.hidden) laasOp(); });
 
 export function erSlukket() { return slukket; }
 
