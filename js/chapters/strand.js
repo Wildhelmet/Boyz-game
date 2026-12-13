@@ -1088,14 +1088,19 @@ class StrandScene extends OpgaveScene {
         this.visHud(spil, "Hvem er det der?");
       }
     } else if (this.fase === "tomasInd") {
-      if (T.maal === null && !this._ankommet) {
-        this._ankommet = b;
-        this._snak("Hej drenge! Skal I høre en sang?", T, 215, 26);
+      if (t === 8) {
+        // Drengene genkender ham og råber i kor
+        this._snak("ÅRH, DET' TOMAS SEBAKI,\nDEN LORT!", { x: spil.B / 2, y: l.drengeY }, 128, 34);
         this.drenge.forEach((o, i) => {
           o.tilfaeldig = false;
           o.hoved = o.karakter.hoveder.taber;
           o.saetFagt(["hovedet", "skuldre", "fejl", "skuldre", "hovedet"][i], spil);
+          setTimeout(() => lyd.snak((o.karakter.stemme || 220) * 0.85, 7), i * 25);
         });
+      }
+      if (T.maal === null && !this._ankommet) {
+        this._ankommet = b;
+        this._snak("Hej drenge! Skal I høre en sang?", T, 215, 26);
       }
       if (this._ankommet && b - this._ankommet === 24) {
         this._fase("skyd", spil);
@@ -1268,13 +1273,14 @@ class StrandScene extends OpgaveScene {
     const b = this.lay.boesse;
     const venstre = [b.x - 27, b.y - 6], hoejre = [b.x + 27, b.y - 6];
     const pose = this.sigte ? [b.x + this.sigte.tx, b.y + this.sigte.ty] : [b.x, b.y];
-    // Sigte-prikker: den første del af banen
+    // Sigte-prikker: hele stenens bane. Der hvor prikkerne passerer Tomas,
+    // er der hvor stenen rammer ham (efter ham bliver prikkerne svage).
     if (this.sigte && Math.hypot(this.sigte.tx, this.sigte.ty) >= 12 && this.sigte.ty > 4) {
       const bane = this._bane(this.sigte.tx, this.sigte.ty);
-      ctx.fillStyle = "rgba(255,255,255,.9)";
-      for (let u = 0.06; u <= 0.46; u += 0.06) {
+      for (let u = 0.05; u <= 1.001; u += 0.05) {
         const p = this._punkt(bane, u);
         const s = this._perspektiv(p.gy);
+        ctx.fillStyle = p.gy < this.tomas.y ? "rgba(255,255,255,.35)" : "rgba(255,255,255,.95)";
         ctx.beginPath(); ctx.arc(p.gx, p.gy - p.z, 3.2 * s, 0, Math.PI * 2); ctx.fill();
       }
     } else if (this.spor.length && this.fase === "skyd") {
@@ -1381,18 +1387,20 @@ class StrandScene extends OpgaveScene {
     const x = bo.hvem.x, y = bo.hvem.y - bo.dy;
     ctx.save();
     ctx.font = "20px Haand, sans-serif";
-    const w = ctx.measureText(bo.tekst).width + 24;
+    const linjer = bo.tekst.split("\n");
+    const w = Math.max(...linjer.map((t) => ctx.measureText(t).width)) + 24;
+    const h = 16 + (linjer.length - 1) * 11;
     ctx.translate(Math.min(spil.B - w / 2 - 6, Math.max(w / 2 + 6, x)), Math.max(70, y));
     ctx.rotate(hash(spil.billede >> 1, 5) * 0.03 - 0.03);
     spil.skygge(ctx, 2, 3);
     ctx.fillStyle = "#f4ecdc";
-    sti(ctx, klippetKant([[-w / 2, -16], [w / 2, -16], [w / 2, 16], [8, 16], [0, 26], [-6, 16], [-w / 2, 16]], 1, 9));
+    sti(ctx, klippetKant([[-w / 2, -h], [w / 2, -h], [w / 2, h], [8, h], [0, h + 10], [-6, h], [-w / 2, h]], 1, 9));
     ctx.fill();
     ctx.shadowColor = "transparent";
     ctx.fillStyle = SORT;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(bo.tekst, 0, 1);
+    linjer.forEach((t, i) => ctx.fillText(t, 0, 1 + (i - (linjer.length - 1) / 2) * 22));
     ctx.restore();
   }
 }
