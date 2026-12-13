@@ -156,6 +156,40 @@ export function tabte() {
     tone(t + i * 0.32, a, i === 3 ? 0.9 : 0.28, { type: "sawtooth", styrke: 0.07, glid: b }));
 }
 
+// Vand på saunaovnens sten: et langt "tssssjjj"
+export function hvaes() {
+  if (!klar()) return;
+  const t = ctx.currentTime;
+  stoej(t, 1.6, { type: "highpass", frekvens: 3500, styrke: 0.35, fald: 1.6 });
+  stoej(t, 0.4, { frekvens: 900, q: 0.8, styrke: 0.25, fald: 0.4 });
+}
+
+// En slurk øl: "glug" der går op i tone
+export function glug() {
+  if (!klar()) return;
+  const t = ctx.currentTime;
+  const f = 140 + Math.random() * 60;
+  tone(t, f, 0.12, { type: "sine", styrke: 0.45, glid: f * 2.2 });
+  tone(t + 0.05, f * 1.6, 0.06, { type: "sine", styrke: 0.15, glid: f * 3 });
+}
+
+// Et hoved der eksploderer: dumpt brag og knitren af papir
+export function bang() {
+  if (!klar()) return;
+  const t = ctx.currentTime;
+  stoej(t, 0.6, { type: "lowpass", frekvens: 500, styrke: 1, fald: 0.6 });
+  tone(t, 90, 0.4, { type: "sine", styrke: 0.7, glid: 35 });
+  stoej(t + 0.05, 0.3, { type: "highpass", frekvens: 2500, styrke: 0.25, fald: 0.3 });
+}
+
+// Et stort "aaaah" af lettelse
+export function aah() {
+  if (!klar()) return;
+  const t = ctx.currentTime;
+  tone(t, 330, 0.9, { type: "triangle", styrke: 0.12, glid: 220 });
+  tone(t, 262, 0.9, { type: "triangle", styrke: 0.1, glid: 175 });
+}
+
 // ---------- Baggrundsmusik ----------
 // En lille, rolig vise i loop: bas, akkorder og en simpel melodi.
 

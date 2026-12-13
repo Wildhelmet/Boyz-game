@@ -73,8 +73,38 @@ export const FAGTER = {
 
 const SJOVE = ["vink", "skuldre", "hovedet", "peg", "bank", "fejl", "jubel"];
 
+// Et rødere (varmere) hoved. Farven ganges på, så ansigtet stadig kan ses.
+// Gemmes i 8 trin pr. hoved, så det ikke skal laves hvert billede.
+const _roede = new WeakMap();
+const ROED_TRIN = 8;
+export function roedtHoved(hoved, roedme) {
+  const n = Math.max(0, Math.min(ROED_TRIN, Math.round(roedme * ROED_TRIN)));
+  if (!n) return hoved;
+  let liste = _roede.get(hoved);
+  if (!liste) _roede.set(hoved, (liste = []));
+  if (!liste[n]) {
+    const c = document.createElement("canvas");
+    c.width = hoved.width; c.height = hoved.height;
+    const x = c.getContext("2d");
+    x.drawImage(hoved, 0, 0);
+    const a = n / ROED_TRIN;
+    x.globalCompositeOperation = "multiply";
+    x.fillStyle = `rgb(255, ${Math.round(255 - 150 * a)}, ${Math.round(255 - 175 * a)})`;
+    x.fillRect(0, 0, c.width, c.height);
+    x.globalCompositeOperation = "destination-in";
+    x.drawImage(hoved, 0, 0);
+    liste[n] = c;
+  }
+  return liste[n];
+}
+
 export class Overkrop {
-  constructor(karakter, { seed = 1, fagt = "hvil" } = {}) {
+  // bar: true = bar overkrop (fx i saunaen) i stedet for t-shirt
+  constructor(karakter, { seed = 1, fagt = "hvil", bar = false } = {}) {
+    this.bar = bar;
+    this.hovedSkala = 1;   // > 1 = hovedet svulmer op
+    this.roedme = 0;       // 0-1: hvor rødt hovedet er
+    this.udenHoved = false; // true = hovedet er eksploderet
     this.karakter = karakter;
     this.hoved = karakter.hoveder.glad;
     this.x = 0;
@@ -94,12 +124,29 @@ export class Overkrop {
     const hud = (k.farver && k.farver.hud) || "#e0b08a";
     const sd = this.seed * 17;
     const krop = trapezPunkter(44, 38, 50, 7).map(([x, y]) => [x, y - 50]);
-    this.krop = papStykke(krop, {
+    this.krop = papStykke(krop, this.bar ? {
+      farve: hud, seed: sd + 1,
+      efter: (ctx) => {
+        // Brystvorter, navle og et par brysthår
+        ctx.fillStyle = "rgba(150,70,50,.55)";
+        for (const x of [-10, 10]) { ctx.beginPath(); ctx.arc(x, -34, 1.8, 0, Math.PI * 2); ctx.fill(); }
+        ctx.beginPath(); ctx.ellipse(0, -12, 1.2, 2, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "rgba(70,45,30,.5)";
+        ctx.lineWidth = 0.7;
+        for (let i = 0; i < 7; i++) {
+          const x = -4 + (i % 4) * 2.6, y = -40 + Math.floor(i / 4) * 4 + (i % 2);
+          ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 1.2, y - 2); ctx.stroke();
+        }
+        ctx.strokeStyle = "rgba(120,60,40,.25)";
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(0, -44); ctx.lineTo(0, -24); ctx.stroke();
+      },
+    } : {
       farve: TSHIRT_SORT, seed: sd + 1,
       efter: (ctx) => tegnLogo(ctx, k.tshirt, 0, -32, 36),
     });
     this.hals = papStykke(trapezPunkter(11, 13, 10, 2).map(([x, y]) => [x, y - 6]), { farve: hud, seed: sd + 2 });
-    this.aerme = papStykke(trapezPunkter(13, 11, 14, 4).map(([x, y]) => [x, y - 3]), { farve: TSHIRT_SORT_MOERK, seed: sd + 3 });
+    this.aerme = papStykke(trapezPunkter(13, 11, 14, 4).map(([x, y]) => [x, y - 3]), { farve: this.bar ? hud : TSHIRT_SORT_MOERK, seed: sd + 3 });
     this.underarm = papStykke(trapezPunkter(9, 8, 20, 3).map(([x, y]) => [x, y - 2]), {
       farve: hud, seed: sd + 4,
       efter: (ctx) => {
@@ -130,6 +177,14 @@ export class Overkrop {
       }
       this._naesteSkift = spil.billede + 14 + Math.floor(r * 22);
     }
+  }
+
+  // Hovedets midte og størrelse i verden (til fx eksplosioner)
+  hovedInfo() {
+    const hb = 60 * this.hovedSkala * this.skala;
+    const hh = hb * (this.hoved.height / this.hoved.width);
+    return { x: this.x, y: this.y - 50 * this.skala - hh / 2 + 10 * this.skala * this.hovedSkala, b: hb, h: hh,
+      billede: roedtHoved(this.hoved, this.roedme) };
   }
 
   tegn(ctx, spil) {
@@ -171,8 +226,10 @@ export class Overkrop {
     ctx.translate(0, -50);
     tegnStykke(ctx, this.hals);
     ctx.rotate(ryk(5, 2.5) * GRAD);
-    const hb = 60, hh = hb * (this.hoved.height / this.hoved.width);
-    ctx.drawImage(this.hoved, -hb / 2, -hh + 10, hb, hh);
+    if (!this.udenHoved) {
+      const hb = 60 * this.hovedSkala, hh = hb * (this.hoved.height / this.hoved.width);
+      ctx.drawImage(roedtHoved(this.hoved, this.roedme), -hb / 2, -hh + 10, hb, hh);
+    }
     ctx.restore();
     if (foran(s.v)) arm(-1, s.v, 10);
     if (foran(s.h)) arm(1, s.h, 20);

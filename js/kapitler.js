@@ -7,11 +7,13 @@
 import { el } from "./engine.js";
 import demo from "./chapters/demo.js";
 import spar from "./chapters/spar.js";
+import sauna from "./chapters/sauna.js";
 export { OpgaveScene } from "./opgave.js";
 
 export const KAPITLER = [
   demo,
   spar,
+  sauna,
   // Kapitel 1-5 kommer her, når temaerne er besluttet.
 ];
 
@@ -34,13 +36,14 @@ export function erLaast(kapitel) {
 
 // Hvorfor er kapitlet låst? null = åbent.
 //   { type: "dato" }            – åbner først på `aabner`-datoen
-//   { type: "kraever", kapitel } – man skal klare et andet kapitel først (`kraever: "id"`)
+//   { type: "kraever", kapitel } – man skal klare et andet kapitel først
+//                                (`kraever: "id"` eller `kraever: ["id1", "id2"]`)
 export function laasGrund(kapitel) {
   if (new URLSearchParams(location.search).has("alt")) return null; // ?alt låser alt op (til test)
   if (kapitel.aabner && new Date() < new Date(kapitel.aabner + "T00:00:00")) return { type: "dato" };
-  if (kapitel.kraever && !klaredeKapitler().includes(kapitel.kraever)) {
-    return { type: "kraever", kapitel: KAPITLER.find((k) => k.id === kapitel.kraever) };
-  }
+  const kraever = [].concat(kapitel.kraever || []);
+  const mangler = kraever.find((id) => !klaredeKapitler().includes(id));
+  if (mangler) return { type: "kraever", kapitel: KAPITLER.find((k) => k.id === mangler) };
   return null;
 }
 
