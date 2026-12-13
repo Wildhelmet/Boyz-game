@@ -427,3 +427,11 @@ export function graad(stemme = 170) {
     return s + l + 0.05;
   }, t);
 }
+
+// Ulvefløjt: "fiu-fiuuu"
+export function floejt() {
+  if (!klar()) return;
+  const t = ctx.currentTime;
+  tone(t, 900, 0.22, { type: "sine", styrke: 0.25, glid: 2200 });
+  tone(t + 0.32, 1000, 0.5, { type: "sine", styrke: 0.25, glid: 600 });
+}

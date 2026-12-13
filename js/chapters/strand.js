@@ -277,6 +277,7 @@ class Kvinde {
     this.skala = 0.8;
     this.side = type === "blaa" ? -1 : 1; // hvilken side benene peger til
     this.vinker = false;
+    this.afsloeret = -1;   // easter egg: billede hvor badedragten faldt af
     const hud = type === "blaa" ? "#efc29c" : "#d9a077";
     const dragt = (ctx) => {
       if (type === "stribet") {
@@ -286,6 +287,8 @@ class Kvinde {
     };
     const dragtFarve = type === "blaa" ? "#2f6fd0" : "#24427a";
     this.hoved = kvindeHoved(type);
+    this.bar = papStykke([[-13, -46], [-8, -42], [0, -40], [8, -42], [13, -46], [15, -20], [17, 0], [-17, 0], [-15, -20]], { farve: hud, seed: seed + 2 });
+    this.dragtFarve = dragtFarve;
     this.skuldre = papStykke(trapezPunkter(30, 26, 14, 5).map(([x, y]) => [x, y - 52]), { farve: hud, seed: seed + 1 });
     this.krop = papStykke([[-13, -46], [-8, -42], [0, -40], [8, -42], [13, -46], [15, -20], [17, 0], [-17, 0], [-15, -20]], { farve: dragtFarve, seed: seed + 2, efter: dragt });
     this.hals = papStykke(trapezPunkter(8, 9, 10, 2).map(([x, y]) => [x, y - 60]), { farve: hud, seed: seed + 3 });
@@ -332,7 +335,29 @@ class Kvinde {
     };
     arm(-s * 13, s * 28, 0, 20);
     tegnStykke(ctx, this.skuldre);
-    tegnStykke(ctx, this.krop);
+    if (this.afsloeret >= 0) {
+      tegnStykke(ctx, this.bar);
+      // Badedragten glider ned om hofterne, og en censur-bjælke dækker
+      const fald = Math.min(1, (b - this.afsloeret) / 4);
+      ctx.save();
+      ctx.shadowColor = "transparent";
+      ctx.fillStyle = this.dragtFarve;
+      sti(ctx, klippetKant([[-16, -14 + fald * 8], [16, -14 + fald * 8], [18, 1], [-18, 1]], 0.8, this.seed + 9));
+      ctx.fill();
+      ctx.translate(0, -34);
+      ctx.rotate((-6 + ryk(40, 3)) * GRAD);
+      ctx.fillStyle = SORT;
+      sti(ctx, klippetKant([[-22, -7], [22, -7], [22, 7], [-22, 7]], 0.8, this.seed + 10));
+      ctx.fill();
+      ctx.fillStyle = "#f4ecdc";
+      ctx.font = "11px Haand, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("BIP!", 0, 1);
+      ctx.restore();
+    } else {
+      tegnStykke(ctx, this.krop);
+    }
     tegnStykke(ctx, this.hals);
     ctx.save();
     ctx.translate(0, -60);
@@ -991,6 +1016,23 @@ class StrandScene extends OpgaveScene {
         const uK = s.u - (dt / s.bane.T) * (1 - f);
         const k = this._punkt(s.bane, uK);
         if (this._ramTomas(k, spil)) { s.vaek = true; continue; }
+      }
+      // Skjult: rammer man kvinden i blåt, falder badedragten af
+      const K = this.kvinder[0];
+      if (this.fase === "skyd" && K.afsloeret < 0 && forrige > K.y && s.gy <= K.y) {
+        const f = (forrige - K.y) / (forrige - s.gy);
+        const k = this._punkt(s.bane, s.u - (dt / s.bane.T) * (1 - f));
+        if (Math.abs(k.gx - K.x) < 24 && k.z > 0 && k.z < 70) {
+          s.vaek = true;
+          K.afsloeret = spil.billede;
+          lyd.bonk();
+          setTimeout(() => lyd.floejt(), 250);
+          this.plask.push({ x: k.gx, y: k.gy - k.z, t: 0, stjerne: true, s: 0.7 });
+          this._snak("Hov! Min badedragt!", K, 95, 26);
+          this.drenge.forEach((o) => { o.hoved = o.karakter.hoveder.vinder; this._hjerte(o); });
+          setTimeout(() => this.drenge.forEach((o) => { if (this.fase === "skyd") o.hoved = o.karakter.hoveder.taber; }), 3000);
+          continue;
+        }
       }
       if (s.u >= 1) {
         s.vaek = true;
