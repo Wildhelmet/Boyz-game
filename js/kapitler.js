@@ -8,12 +8,14 @@ import { el } from "./engine.js";
 import demo from "./chapters/demo.js";
 import spar from "./chapters/spar.js";
 import sauna from "./chapters/sauna.js";
+import strand from "./chapters/strand.js";
 export { OpgaveScene } from "./opgave.js";
 
 export const KAPITLER = [
   demo,
   spar,
   sauna,
+  strand,
   // Kapitel 1-5 kommer her, når temaerne er besluttet.
 ];
 

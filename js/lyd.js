@@ -39,7 +39,7 @@ function start() {
   hoved.gain.value = slukket ? 0 : 0.9;
   hoved.connect(ctx.destination);
   musikBus = ctx.createGain();
-  musikBus.gain.value = 0.16;
+  musikBus.gain.value = musikTil ? 0.16 : 0;
   musikBus.connect(hoved);
   // Hvid støj, som kort- og skridtlydene klippes ud af
   stoejBuffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
@@ -213,6 +213,13 @@ const MELODI = [
 let musikTakt = 0;
 let naesteTakt = 0;
 
+// Baggrundsmusikken kan slås fra (fx mens en anden spiller guitar)
+let musikTil = true;
+export function musik(til) {
+  musikTil = til;
+  if (musikBus) musikBus.gain.setTargetAtTime(til ? 0.16 : 0, ctx.currentTime, 0.2);
+}
+
 function startMusik() {
   naesteTakt = ctx.currentTime + 0.2;
   setInterval(planlaeg, 200);
@@ -348,3 +355,75 @@ function hundTimer() {
   setTimeout(() => { hund(); hundTimer(); }, 8000 + Math.random() * 12000);
 }
 hundTimer();
+
+// ---------- Stranden ----------
+
+// En guitarstreng der knipses (simpel "plukket" lyd: kort, lys og falmende)
+function streng(t, f, styrke = 0.12, varighed = 0.9) {
+  tone(t, f, varighed, { type: "sawtooth", styrke: styrke * 0.5 });
+  tone(t, f * 2.01, varighed * 0.5, { type: "triangle", styrke: styrke * 0.4 });
+}
+
+// Tomas' guitar: et lidt falsk anslag. `nr` vælger akkorden.
+const FALSKE = [
+  [82, 123, 165, 208, 247, 330],
+  [110, 165, 220, 277, 330],
+  [98, 147, 196, 247, 294, 392],
+  [73, 110, 147, 220, 294],
+];
+export function guitar(nr = 0, falsk = 1) {
+  if (!klar()) return;
+  const t = ctx.currentTime;
+  FALSKE[nr % FALSKE.length].forEach((f, i) =>
+    streng(t + i * 0.018, f * (1 + (Math.random() - 0.5) * 0.04 * falsk), 0.07, 0.7));
+}
+
+// Slangebøssen strammes og slippes: et "svup"
+export function svup() {
+  if (!klar()) return;
+  const t = ctx.currentTime;
+  tone(t, 260, 0.14, { type: "triangle", styrke: 0.25, glid: 900 });
+  stoej(t, 0.1, { frekvens: 1800, q: 1.5, styrke: 0.2, fald: 0.1 });
+}
+
+// Stenen rammer guitaren: hult "klonk" og en streng der springer
+export function klonk(springer = true) {
+  if (!klar()) return;
+  const t = ctx.currentTime;
+  tone(t, 180, 0.35, { type: "sine", styrke: 0.6, glid: 120 });
+  stoej(t, 0.12, { frekvens: 700, q: 2, styrke: 0.5, fald: 0.12 });
+  if (springer) tone(t + 0.03, 660, 0.4, { type: "sawtooth", styrke: 0.08, glid: 1400 });
+}
+
+// Stenen rammer manden et andet sted: "bonk"
+export function bonk() {
+  if (!klar()) return;
+  const t = ctx.currentTime;
+  tone(t, 300, 0.15, { type: "sine", styrke: 0.45, glid: 140 });
+}
+
+// Stenen lander i sandet eller i vandet
+export function plask(vand = false) {
+  if (!klar()) return;
+  const t = ctx.currentTime;
+  stoej(t, vand ? 0.5 : 0.12, { type: vand ? "bandpass" : "lowpass", frekvens: vand ? 1500 : 400, q: 0.8, styrke: vand ? 0.35 : 0.3, fald: vand ? 0.5 : 0.12 });
+}
+
+// Guitaren går helt i stykker: knas og alle strengene på én gang
+export function knas() {
+  if (!klar()) return;
+  const t = ctx.currentTime;
+  stoej(t, 0.5, { type: "lowpass", frekvens: 900, styrke: 0.9, fald: 0.5 });
+  stoej(t + 0.04, 0.35, { type: "highpass", frekvens: 2200, styrke: 0.35, fald: 0.35 });
+  [82, 110, 147, 196, 247, 330].forEach((f, i) => tone(t + i * 0.01, f, 1.2, { type: "sawtooth", styrke: 0.05, glid: f * 0.7 }));
+}
+
+// Gråd: "buhuu-huu" der falder i tone
+export function graad(stemme = 170) {
+  if (!klar()) return;
+  const t = ctx.currentTime;
+  [[1.1, 0.45], [1, 0.25], [0.95, 0.25], [0.85, 0.6]].reduce((s, [h, l]) => {
+    stavelse(s, stemme * h, l, 0.22);
+    return s + l + 0.05;
+  }, t);
+}
