@@ -36,7 +36,7 @@ Et lille 2D-spil til Boyz tur 2027. Kører i browseren på mobilen, ingen instal
 ## Nyt kapitel
 
 1. Kopiér `js/chapters/demo.js` til fx `js/chapters/kapitel1.js` og skift id, titel, tekster og opgave.
-2. Tilføj det i listen `KAPITLER` i `js/kapitler.js`.
+2. Tilføj det i listen `KAPITLER` i `js/kapitler.js`, og tilføj filnavnet i listen `FILER` i `index.html` (så telefonerne altid henter den nyeste version og ikke en gammel fra cachen).
 3. Sæt `kraever: ["demo", "spar"]` hvis andre baner skal klares først.
 4. Sæt `aabner: "2027-02-01"` hvis det først skal åbne på en dato. Tilføj `?alt` til linket for at teste låste kapitler.
 

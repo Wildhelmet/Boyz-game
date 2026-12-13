@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta http-equiv="Cache-Control" content="no-cache">
   <meta name="theme-color" content="#3b2f2a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -20,6 +21,35 @@
   <button id="lydknap" aria-label="Lyd til eller fra"></button>
 
   <noscript>Spillet kræver JavaScript.</noscript>
-  <script type="module" src="js/main.js"></script>
+  <!-- Hent altid de nyeste spilfiler. Uden det kan Safari på iPhone blive ved
+       med at bruge en gammel version af spillet (fx uden nye baner).
+       Nye .js-filer skal tilføjes i listen FILER nedenfor. -->
+  <script>
+    (function () {
+      var FILER = [
+        "main.js", "engine.js", "kapitler.js", "opgave.js", "karakterer.js", "karaktervalg.js",
+        "hoveder.js", "kulisse.js", "lyd.js", "overkrop.js", "paper.js", "puppet.js", "selfie.js",
+        "chapters/demo.js", "chapters/spar.js", "chapters/sauna.js"
+      ];
+      var v = "?v=" + Date.now();
+      var start;
+      if (window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports("importmap")) {
+        var imports = {};
+        FILER.forEach(function (f) { imports["./js/" + f] = "./js/" + f + v; });
+        var kort = document.createElement("script");
+        kort.type = "importmap";
+        kort.textContent = JSON.stringify({ imports: imports });
+        document.currentScript.after(kort);
+        start = "./js/main.js";
+      } else {
+        start = "./js/main.js" + v; // gamle browsere: i det mindste main.js er ny
+      }
+      // Et import (ikke src) går gennem import-kortet ovenfor
+      var s = document.createElement("script");
+      s.type = "module";
+      s.textContent = "import " + JSON.stringify(start) + ";";
+      document.body.appendChild(s);
+    })();
+  </script>
 </body>
 </html>
