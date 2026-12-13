@@ -27,7 +27,23 @@ export class Spil {
       if (!this.scene || !this.scene.tryk) return;
       const p = this.tilVerden(e.clientX, e.clientY);
       this.scene.tryk(p.x, p.y, this);
+      // Scener der vil følge fingeren (fx en slangebøsse) får også flyt/slip
+      if (this.scene.flyt || this.scene.slip) {
+        try { laerred.setPointerCapture(e.pointerId); } catch (er) { /* */ }
+      }
     });
+    laerred.addEventListener("pointermove", (e) => {
+      if (!this.scene || !this.scene.flyt) return;
+      const p = this.tilVerden(e.clientX, e.clientY);
+      this.scene.flyt(p.x, p.y, this);
+    });
+    for (const h of ["pointerup", "pointercancel"]) {
+      laerred.addEventListener(h, (e) => {
+        if (!this.scene || !this.scene.slip) return;
+        const p = this.tilVerden(e.clientX, e.clientY);
+        this.scene.slip(p.x, p.y, this);
+      });
+    }
 
     // Undgå zoom ved dobbelttryk på iOS
     document.addEventListener("dblclick", (e) => e.preventDefault(), { passive: false });

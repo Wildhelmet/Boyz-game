@@ -23,6 +23,7 @@ Et lille 2D-spil til Boyz tur 2027. Kører i browseren på mobilen, ingen instal
 | `assets/hoveder/` | Udklippede hoveder (foto-01.png … foto-13.png) |
 | `js/chapters/spar.js` | Kapitel 1: kortspillet "Spar er spar" |
 | `js/chapters/sauna.js` | Kapitel 2: "Saunagus" – tryk på øllen før hovederne eksploderer (sværhedsgrad øverst i filen) |
+| `js/chapters/strand.js` | Kapitel 3: "Strandhygge" – skyd med slangebøssen og smadr Tomas Sebakis guitar (sværhedsgrad øverst i filen) |
 | `js/selfie.js` | Kamera, udklip af hovedet (på pause) |
 | `js/kulisse.js` | Baggrund af revet papir |
 | `js/kapitler.js` | Listen over kapitler og hvordan et kapitel afvikles |
