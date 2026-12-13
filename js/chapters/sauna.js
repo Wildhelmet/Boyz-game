@@ -358,6 +358,19 @@ class Dame {
     ctx.rotate(ryk(40, 2) * GRAD);
     const hb = 50, hh = hb * (this.hoved.height / this.hoved.width);
     ctx.drawImage(this.hoved, -hb / 2 + 3, -hh + 8, hb, hh);
+    if (this.graeder) {
+      // Tårer der springer ud til siderne
+      ctx.shadowColor = "transparent";
+      ctx.fillStyle = "#7fb2d6";
+      const f = Math.floor(b / 2) % 3;
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 2; i++) {
+          const k = f + i * 3;
+          const x = 3 + side * (14 + k * 4), y = -hh * 0.42 + k * k * 0.8;
+          ctx.beginPath(); ctx.ellipse(x, y, 2.5, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
     ctx.restore();
     // Forreste arm med øsen
     arm(armV, 16, 50, () => tegnStykke(ctx, this.oese));
@@ -444,7 +457,10 @@ class SaunaScene extends OpgaveScene {
     this.flaskePop = -1;
     this.wobble = 0;
     this.vandt = false;
+    this.paaskeaeg = false;
     this.kast = 0;
+    this.kastFlasker = [];   // flasker drengene kaster efter damen (påskeæg)
+    this.lilleFlaske = papStykke(FLASKE.map(([x, y]) => [x * 0.12, y * 0.12 + 17]), { farve: "#4a2e12", seed: 94 });
   }
 
   tilpas(spil) {
@@ -493,7 +509,9 @@ class SaunaScene extends OpgaveScene {
   }
 
   tryk(x, y, spil = this._spil) {
-    if (!this.aktiv || this.fase !== "oel" || this.flaskePop < 6) return;
+    if (!this.aktiv) return;
+    if (this.fase === "dameInd" || this.fase === "gus") return this._trykDame(x, y, spil);
+    if (this.fase !== "oel" || this.flaskePop < 6) return;
     const f = this.lay.flaske;
     if (Math.abs(x - f.x) > 70 * f.s || y < f.bund - 310 * f.s || y > f.bund + 20) return;
     this.antalTryk++;
@@ -507,6 +525,46 @@ class SaunaScene extends OpgaveScene {
     }
     this.visHud(spil, `Tryk på øllen! ${this.antalTryk} / ${TRYK_FOR_AT_VINDE}`);
     if (this.antalTryk >= TRYK_FOR_AT_VINDE) this._koel(spil);
+  }
+
+  // Påskeæg: er man hurtig og trykker på damen, kaster drengene flasker efter hende
+  _trykDame(x, y, spil) {
+    const d = this.dame;
+    if (Math.abs(x - d.x) > 45 * d.skala || y > d.y + 10 || y < d.y - 260 * d.skala) return;
+    this.dameTraeffere = (this.dameTraeffere || 0) + 1;
+    const kaster = this.drenge[(this.dameTraeffere * 2 + 1) % this.drenge.length];
+    kaster.saetFagt("peg", spil);
+    lyd.snak(kaster.karakter.stemme || 220, 2);
+    const tid = 0.45;
+    const mx = d.x + (Math.random() - 0.5) * 20, my = d.y - 200 * d.skala;
+    const fx = kaster.x, fy = kaster.y - 70 * kaster.skala;
+    this.kastFlasker.push({ x: fx, y: fy, vx: (mx - fx) / tid, vy: (my - fy) / tid - 0.5 * 900 * tid,
+      rot: 0, vr: 14 * (Math.random() > 0.5 ? 1 : -1), mx, my, tid: 0, nr: this.dameTraeffere });
+  }
+
+  _flaskeRammer(f, spil) {
+    lyd.bonk();
+    this.brag.push({ x: f.x, y: f.y, r: 26, t: 4, tekst: "BONK!" });
+    if (f.nr === 1) this._snak("Av!", this.dame.x, this.dame.y - 290 * this.dame.skala, 14);
+    if (f.nr === 2) this._snak("Hold så op!", this.dame.x, this.dame.y - 290 * this.dame.skala, 14);
+    if (f.nr >= 3 && this.fase !== "flasker") {
+      this._fase("flasker", spil);
+      this.paaskeaeg = true;
+      this.flaskePop = -1; // øllen behøves ikke
+      this.dame.graeder = true;
+      this.dame.saetPose("staa", spil);
+      this.dame.fart = 190;
+      this.dame.gaaTil(-80);
+      this._snak("Buhuuu!", this.dame.x, this.dame.y - 290 * this.dame.skala, 24);
+      lyd.graad(300);
+      this.visHud(spil, "Ud med hende!");
+      setTimeout(() => lyd.vandt(), 700);
+      this.drenge.forEach((o) => {
+        o.hoved = o.karakter.hoveder.vinder;
+        o.tilfaeldig = false;
+        o.saetFagt("jubel", spil);
+      });
+    }
   }
 
   _hedt(spil) {
@@ -573,7 +631,7 @@ class SaunaScene extends OpgaveScene {
       this.visHud(spil, "Saunagus!");
       this.dame.retning = 1;
       this._snak("Så er der gus, drenge!", this.dame.x, this.dame.y - 290 * this.dame.skala, 20);
-    } else if (this.fase === "gus") {
+    } else if (this.fase === "gus" && !this.dame.graeder) {
       // Tre øser vand på stenene
       if (t === 20 || t === 36 || t === 52) this.dame.saetPose("kast", spil);
       if (t === 25 || t === 41 || t === 57) {
@@ -607,13 +665,39 @@ class SaunaScene extends OpgaveScene {
       this.damp = Math.max(0, this.damp - 0.6 * dt);
       if (t === 36) { this.vandt = true; this.klaret(); }
     } else if (this.fase === "boom") {
-      const n = Math.floor(t / 4);
-      if (t % 4 === 0 && n < this.drenge.length) this._eksploder(this.drenge[n]);
-      if (t === this.drenge.length * 4 + 6) lyd.tabte();
-      if (t === 48) { this.vandt = false; this.klaret(); }
+      // Hovederne eksploderer ét for ét. Jewis hoved kan tåle det (med vilje).
+      const ofre = this.drenge.filter((o) => o.karakter.id !== "jewi");
+      const n = Math.floor((t - 1) / 4);
+      if ((t - 1) % 4 === 0 && n < ofre.length) this._eksploder(ofre[n]);
+      const jewi = this.drenge.find((o) => o.karakter.id === "jewi");
+      if (jewi && t === ofre.length * 4 + 2) {
+        const h = jewi.hovedInfo();
+        this._snak("Jeg kan ta' det!", h.x, h.y - h.h / 2 - 26, 30);
+      }
+      if (t === ofre.length * 4 + 6) lyd.tabte();
+      if (t === (jewi ? 60 : 48)) { this.vandt = false; this.klaret(); }
+    } else if (this.fase === "flasker") {
+      // Påskeæg: damen er ramt af tre flasker og stikker grædende af
+      this.varme = Math.max(0, this.varme - 0.7 * dt);
+      this.damp = Math.max(0, this.damp - 0.6 * dt);
+      if (t === 40) { this.vandt = true; this.klaret(); }
     }
     if (this.flaskePop >= 0 && this.flaskePop < 20) this.flaskePop++;
     if (this.wobble > 0) this.wobble--;
+
+    for (const f of this.kastFlasker) {
+      f.vy += 900 * dt;
+      f.x += f.vx * dt;
+      f.y += f.vy * dt;
+      f.rot += f.vr * dt;
+      f.tid += dt;
+      if (!f.ramt && f.tid >= 0.45) {
+        f.ramt = true;
+        f.vx = -f.vx * 0.3; f.vy = -150;
+        this._flaskeRammer(f, spil);
+      }
+    }
+    this.kastFlasker = this.kastFlasker.filter((f) => f.y < spil.H + 40);
 
     // Vanddråber: når de rammer stenene, hvæser det og damper
     for (const d of this.draaber) {
@@ -626,7 +710,7 @@ class SaunaScene extends OpgaveScene {
           this._hvaesBillede = b;
           lyd.hvaes();
           this.kast++;
-          if (this.kast === 1) this._hedt(spil);
+          if (this.kast === 1 && !this.paaskeaeg) this._hedt(spil);
           this.varme = Math.min(VARME_START, this.varme + 0.1);
           this.damp = Math.min(1, this.damp + 0.35);
           for (let i = 0; i < 6; i++) {
@@ -686,6 +770,16 @@ class SaunaScene extends OpgaveScene {
     for (const p of this.stumper) this._tegnStump(ctx, p);
     this._tegnSved(ctx, spil);
     if (this.dame.x > -55 && this.dame.x < spil.B + 55) this.dame.tegn(ctx, spil);
+
+    // Flasker der kastes efter damen
+    for (const f of this.kastFlasker) {
+      ctx.save();
+      ctx.translate(f.x, f.y);
+      ctx.rotate(f.rot);
+      spil.skygge(ctx, 1.5, 2);
+      tegnStykke(ctx, this.lilleFlaske);
+      ctx.restore();
+    }
 
     // Vanddråber
     ctx.fillStyle = "#7fb2d6";
@@ -803,10 +897,10 @@ class SaunaScene extends OpgaveScene {
     ctx.shadowColor = "transparent";
     takker(p.r * 0.6, "#e07b2e", 4);
     ctx.fillStyle = SORT;
-    ctx.font = `${Math.round(p.r * 0.45)}px Haand, sans-serif`;
+    ctx.font = `${Math.round(p.r * (p.tekst ? 0.38 : 0.45))}px Haand, sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("BANG!", 0, 2);
+    ctx.fillText(p.tekst || "BANG!", 0, 2);
     ctx.restore();
   }
 
@@ -896,13 +990,18 @@ export default {
     { hvem: "Fortælleren", tekst: "Drengene sidder i saunaen. Dejligt lunt." },
     { hvem: "Fortælleren", tekst: "Bliver det for varmt, så tryk alt hvad du kan på øllen!" },
   ],
-  outro: (spil, scene) => scene.vandt
+  outro: (spil, scene) => scene.paaskeaeg
+    ? [
+      { hvem: "Fortælleren", tekst: "Saunadamen fik flasker i hovedet og løb grædende ud." },
+      { hvem: "Fortælleren", tekst: "Ingen gus i dag. Drengene vinder!" },
+    ]
+    : scene.vandt
     ? [
       { hvem: "Fortælleren", tekst: "Skål! Øllen reddede drengene." },
       { hvem: "Fortælleren", tekst: "Saunadamen kan bare komme an." },
     ]
     : [
-      { hvem: "Fortælleren", tekst: "BANG! Hovederne kunne ikke tåle varmen." },
+      { hvem: "Fortælleren", tekst: "BANG! Hovederne kunne ikke tåle varmen. Kun Jewi klarede den." },
       { hvem: "Fortælleren", tekst: "Tryk hurtigere på øllen næste gang." },
     ],
   lavScene: (spil) => new SaunaScene(spil),
