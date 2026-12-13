@@ -218,6 +218,12 @@ class SparScene extends OpgaveScene {
   }
 
   tryk(x, y, spil) {
+    // Påskeæg: tryk på kortene på hånden, mens man skal melde
+    if (this.aktiv && this.fase === "kort" && this.meldPanel && this.meldPanel.isConnected && !this.meldt && !this._vendt) {
+      const v = this.lay.vifte;
+      if (Math.abs(x - v.x) < 150 && y > v.y - 75 && y < v.y + 60) this._vendPapir(spil);
+      return;
+    }
     if (!this.aktiv || this.fase !== "gaa") return;
     const g = this.kulisse.gulv(spil);
     const tx = Math.min(spil.B * 2 - 20, Math.max(20, x + this.kamX));
@@ -238,12 +244,50 @@ class SparScene extends OpgaveScene {
     spil.ui.append(this.meldPanel);
   }
 
+  // Påskeæg: papiret med meldingerne vendes, og på bagsiden kan man gå all in
+  _vendPapir(spil) {
+    this._vendt = true;
+    lyd.kort(0.7);
+    const p = this.meldPanel;
+    p.classList.add("vend");
+    setTimeout(() => {
+      p.replaceChildren(
+        el("p", {}, "Psst… bagsiden!"),
+        el("button", {
+          class: "knap roed meld-knap",
+          onclick: () => this._meld(spil, { tekst: "All in", royal: true, vinder: true }),
+        }, "All in på royal straight flush"));
+    }, 250);
+  }
+
+  // Royal straight flush i spar: A K D B 10 lægges frem midt på bordet
+  _royal(spil) {
+    const L = this.lay;
+    [0, 1, 2, 3, 4].forEach((s, n) => {
+      this.koe.push({ vent: n ? 2 : 1, goer: () => {
+        this.haand[s].ude = true;
+        lyd.kort();
+        this._flyv(this.kortBilleder[s], this._vifteSted(s), { x: spil.B / 2 + (n - 2) * 52, y: L.stikY, r: (n - 2) * 0.05 }, 2);
+      } });
+    });
+    this.koe.push({ vent: 4, goer: () => {
+      this.boble = { tekst: "ROYAL STRAIGHT FLUSH!", x: spil.B / 2, y: L.stikY - 70, tid: 30 };
+      this.folk.forEach((o, i) => {
+        o.tilfaeldig = false;
+        o.hoved = this.andre[i].hoveder.taber;
+        o.saetFagt("hovedet", spil);
+      });
+    } });
+    this.koe.push({ vent: 26, goer: () => this._slut(spil, true) });
+  }
+
   _meld(spil, knap) {
     if (this.meldt) return;
     this.meldt = knap;
     this.meldPanel.remove();
-    this.visHud(spil, knap.vinder ? "Lammer!" : "Stik: 0");
-    if (knap.vinder) this._lammer(spil, knap);
+    this.visHud(spil, knap.royal ? "All in!" : knap.vinder ? "Lammer!" : "Stik: 0");
+    if (knap.royal) this._royal(spil);
+    else if (knap.vinder) this._lammer(spil, knap);
     else this._spilRunden(spil);
   }
 
@@ -322,7 +366,7 @@ class SparScene extends OpgaveScene {
     this.jeg.hoved = vandt ? this.mig.hoveder.vinder : this.mig.hoveder.taber;
     this.jeg.saetFagt(vandt ? "jubel" : "hovedet", spil);
     this.folk.forEach((o, i) => {
-      if (i === this.lammerOffer) return;
+      if (i === this.lammerOffer || this.meldt.royal) return;
       o.tilfaeldig = false;
       if (!vandt) o.hoved = this.andre[i].hoveder.vinder;
       o.saetFagt(vandt ? "skuldre" : "jubel", spil);
@@ -331,7 +375,8 @@ class SparScene extends OpgaveScene {
     const t = this.meldt.tekst;
     const tal = Number(t);
     let grund;
-    if (vandt) grund = "Dullan fik en lammer!";
+    if (vandt && this.meldt.royal) grund = "Royal straight flush!";
+    else if (vandt) grund = "Dullan fik en lammer!";
     else if (!Number.isFinite(tal) || t.trim() === "") grund = `${t} er ikke et tal.`;
     else if (tal > 7) grund = "Du har kun 7 kort.";
     else if (tal < 0) grund = "Du tog 7 stik.";
