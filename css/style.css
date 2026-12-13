@@ -224,3 +224,11 @@ html, body {
   cursor: pointer;
   z-index: 5;
 }
+
+/* Påskeæg: meld-papiret vender (i hak, som stopmotion) */
+.meld.vend { animation: vend-papir .5s steps(6) both; }
+@keyframes vend-papir {
+  0%   { transform: translate(-50%, -50%) rotate(-1deg) scaleX(1); }
+  50%  { transform: translate(-50%, -50%) rotate(-1deg) scaleX(0); }
+  100% { transform: translate(-50%, -50%) rotate(1deg) scaleX(1); }
+}
