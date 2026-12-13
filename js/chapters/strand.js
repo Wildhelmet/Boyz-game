@@ -344,16 +344,16 @@ class Kvinde {
       ctx.fillStyle = this.dragtFarve;
       sti(ctx, klippetKant([[-16, -14 + fald * 8], [16, -14 + fald * 8], [18, 1], [-18, 1]], 0.8, this.seed + 9));
       ctx.fill();
-      ctx.translate(0, -34);
+      ctx.translate(0, -32);
       ctx.rotate((-6 + ryk(40, 3)) * GRAD);
       ctx.fillStyle = SORT;
-      sti(ctx, klippetKant([[-22, -7], [22, -7], [22, 7], [-22, 7]], 0.8, this.seed + 10));
+      sti(ctx, klippetKant([[-33, -10.5], [33, -10.5], [33, 10.5], [-33, 10.5]], 0.8, this.seed + 10));
       ctx.fill();
       ctx.fillStyle = "#f4ecdc";
-      ctx.font = "11px Haand, sans-serif";
+      ctx.font = "16px Haand, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText("BIP!", 0, 1);
+      ctx.fillText("BEEEP", 0, 1);
       ctx.restore();
     } else {
       tegnStykke(ctx, this.krop);
