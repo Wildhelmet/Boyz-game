@@ -22,6 +22,7 @@ Et lille 2D-spil til Boyz tur 2027. Kører i browseren på mobilen, ingen instal
 | `js/karaktervalg.js` | Skærmen "Spil som…" |
 | `assets/hoveder/` | Udklippede hoveder (foto-01.png … foto-13.png) |
 | `js/chapters/spar.js` | Kapitel 1: kortspillet "Spar er spar" |
+| `js/chapters/sauna.js` | Kapitel 2: "Saunagus" – tryk på øllen før hovederne eksploderer (sværhedsgrad øverst i filen) |
 | `js/selfie.js` | Kamera, udklip af hovedet (på pause) |
 | `js/kulisse.js` | Baggrund af revet papir |
 | `js/kapitler.js` | Listen over kapitler og hvordan et kapitel afvikles |
@@ -36,7 +37,8 @@ Et lille 2D-spil til Boyz tur 2027. Kører i browseren på mobilen, ingen instal
 
 1. Kopiér `js/chapters/demo.js` til fx `js/chapters/kapitel1.js` og skift id, titel, tekster og opgave.
 2. Tilføj det i listen `KAPITLER` i `js/kapitler.js`.
-3. Sæt `aabner: "2027-02-01"` hvis det først skal åbne på en dato. Tilføj `?alt` til linket for at teste låste kapitler.
+3. Sæt `kraever: ["demo", "spar"]` hvis andre baner skal klares først.
+4. Sæt `aabner: "2027-02-01"` hvis det først skal åbne på en dato. Tilføj `?alt` til linket for at teste låste kapitler.
 
 ## Test lokalt
 
